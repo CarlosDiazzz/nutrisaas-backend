@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: nutrisaas-backend
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # El esquema solo cambia con migraciones Flyway versionadas.
+      ddl-auto: none
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+nutrisaas:
+  cors:
+    origenes: ${CORS_ORIGINS}
+  jwt:
+    secreto: ${JWT_SECRET}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

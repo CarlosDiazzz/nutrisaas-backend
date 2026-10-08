@@ -1,0 +1,12 @@
+# Perfil para desarrollo local: valores por defecto solo para Postgres en localhost.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/nutrisaas}
+    username: ${DB_USER:nutrisaas}
+    password: ${DB_PASSWORD:nutrisaas_dev}
+
+nutrisaas:
+  cors:
+    origenes: ${CORS_ORIGINS:http://localhost:5173}
+  jwt:
+    secreto: ${JWT_SECRET:solo-para-desarrollo-local-cambiar-en-cualquier-otro-entorno}
