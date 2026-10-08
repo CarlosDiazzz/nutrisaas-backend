@@ -8,7 +8,7 @@ COPY src src
 RUN mvn -q -B package -DskipTests
 
 # Etapa de ejecución
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 RUN groupadd --system nutrisaas && useradd --system --gid nutrisaas nutrisaas
 WORKDIR /app
 COPY --from=build /app/target/nutrisaas-backend-*.jar app.jar
