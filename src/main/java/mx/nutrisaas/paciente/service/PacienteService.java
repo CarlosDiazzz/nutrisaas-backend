@@ -1,5 +1,7 @@
 package mx.nutrisaas.paciente.service;
 
+import java.util.Collection;
+import java.util.Map;
 import mx.nutrisaas.paciente.domain.Paciente;
 import mx.nutrisaas.paciente.dto.PacienteCreacionRequest;
 import mx.nutrisaas.paciente.dto.PacienteEdicionRequest;
@@ -26,4 +28,10 @@ public interface PacienteService {
      * y queda registrado en la bitácora como acceso denegado.
      */
     Paciente obtenerDelConsultorio(Long id);
+
+    /** Nombre completo de cada paciente del consultorio, por id (los ids ajenos se omiten). */
+    Map<Long, String> nombresCompletos(Collection<Long> ids);
+
+    /** Pacientes activos del consultorio del usuario autenticado. */
+    long contarActivos();
 }

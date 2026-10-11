@@ -5,6 +5,17 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   jpa:
     open-in-view: false
     hibernate:
@@ -26,6 +37,14 @@ nutrisaas:
     cookie-segura: ${COOKIE_SECURE:true}
     max-intentos-fallidos: 5
     minutos-de-bloqueo: 15
+  correo:
+    remitente: ${MAIL_REMITENTE:no-responder@nutrisaas.mx}
+  recordatorios:
+    # La tarea se ejecuta al inicio de cada hora y avisa de las citas de las próximas 24 horas.
+    activado: true
+    cron: "0 0 * * * *"
+    horas-de-anticipacion: 24
+    tamano-del-lote: 100
 
 management:
   endpoints:
