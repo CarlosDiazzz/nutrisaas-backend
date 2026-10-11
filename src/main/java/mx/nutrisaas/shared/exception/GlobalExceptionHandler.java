@@ -5,6 +5,8 @@ import jakarta.validation.Path;
 import java.net.URI;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -100,8 +102,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail manejarIntegridadDeDatos(DataIntegrityViolationException ex) {
         SQLException causa = buscarSqlException(ex);
         String sqlState = causa == null ? null : causa.getSQLState();
-        // El nombre de la restricción y el SQL solo se registran; nunca llegan al cliente.
-        log.warn("Violación de integridad en la base de datos (SQLSTATE {})", sqlState, ex);
+        // La restricción se registra para diagnosticar, pero nunca llega al cliente. No se registra la
+        // excepción completa: el mensaje de PostgreSQL incluye los valores del renglón (datos personales).
+        log.warn("Violación de integridad en la base de datos (SQLSTATE {}, restricción {})",
+                sqlState, nombreDeLaRestriccion(causa));
         if (SQLSTATE_DUPLICADO.equals(sqlState)) {
             return crearProblema(HttpStatus.CONFLICT, "Registro duplicado", "El registro ya existe.", "registro-duplicado");
         }
@@ -137,6 +141,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static String nombreDelCampo(Path ruta) {
         String completa = ruta.toString();
         return completa.substring(completa.indexOf('.') + 1);
+    }
+
+    private static final Pattern RESTRICCION = Pattern.compile("constraint \"([^\"]+)\"");
+
+    private static String nombreDeLaRestriccion(SQLException causa) {
+        if (causa == null || causa.getMessage() == null) {
+            return "desconocida";
+        }
+        Matcher coincidencia = RESTRICCION.matcher(causa.getMessage());
+        return coincidencia.find() ? coincidencia.group(1) : "desconocida";
     }
 
     private static SQLException buscarSqlException(Throwable ex) {
