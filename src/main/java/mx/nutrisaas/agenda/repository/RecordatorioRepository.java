@@ -18,7 +18,7 @@ public class RecordatorioRepository {
     private static final String SELECCIONAR_Y_BLOQUEAR = """
             SELECT c.id, c.inicio, c.fin, p.nombre AS paciente_nombre, p.email_contacto,
                    k.nombre AS consultorio, k.zona_horaria, k.telefono, k.direccion,
-                   n.nombre || ' ' || n.primer_apellido AS nutriologo
+                   concat_ws(' ', n.nombre, n.primer_apellido, n.segundo_apellido) AS nutriologo
             FROM citas c
             JOIN pacientes p ON p.id = c.paciente_id AND p.consultorio_id = c.consultorio_id
             JOIN consultorios k ON k.id = c.consultorio_id

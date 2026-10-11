@@ -106,6 +106,18 @@ class RecordatorioIntegrationTest {
     }
 
     @Test
+    void deberiaIncluirElSegundoApellidoDelNutriologoEnElCorreo() throws Exception {
+        Sesion sesion = api.registrar("Nombre completo");
+        jdbc.update("UPDATE nutriologos SET segundo_apellido = 'Torres' WHERE usuario_id = ?", sesion.usuarioId());
+        String email = correoUnico();
+        citaEn(sesion, pacienteConCorreo(sesion, "Ana", email), enHoras(3));
+
+        recordatorios.enviarPendientes();
+
+        assertThat(correo.enviadosA(email).get(0).cuerpoHtml()).contains("Laura Méndez Torres");
+    }
+
+    @Test
     void noDeberiaEnviarElMismoRecordatorioDosVeces() throws Exception {
         Sesion sesion = api.registrar("Una sola vez");
         String email = correoUnico();
