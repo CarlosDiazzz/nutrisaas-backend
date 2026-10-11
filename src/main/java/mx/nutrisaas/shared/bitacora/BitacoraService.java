@@ -22,4 +22,17 @@ public interface BitacoraService {
             Long consultorioId,
             String recurso,
             Long recursoId);
+
+    /**
+     * Igual que {@link #registrar}, pero espera a que la transacción en curso se confirme.
+     * Así una operación que falla al guardar (por ejemplo, por una restricción) no queda
+     * registrada como exitosa. Sin transacción activa registra de inmediato.
+     */
+    void registrarAlConfirmar(
+            AccionBitacora accion,
+            ResultadoBitacora resultado,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId);
 }

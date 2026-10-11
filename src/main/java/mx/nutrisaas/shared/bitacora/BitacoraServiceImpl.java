@@ -2,11 +2,14 @@ package mx.nutrisaas.shared.bitacora;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class BitacoraServiceImpl implements BitacoraService {
@@ -19,9 +22,32 @@ public class BitacoraServiceImpl implements BitacoraService {
             """;
 
     private final JdbcClient jdbc;
+    // Referencia al proxy: la transacción REQUIRES_NEW solo se aplica a llamadas que pasan por él.
+    private final BitacoraService proxy;
 
-    public BitacoraServiceImpl(JdbcClient jdbc) {
+    public BitacoraServiceImpl(JdbcClient jdbc, @Lazy BitacoraService proxy) {
         this.jdbc = jdbc;
+        this.proxy = proxy;
+    }
+
+    @Override
+    public void registrarAlConfirmar(
+            AccionBitacora accion,
+            ResultadoBitacora resultado,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            proxy.registrar(accion, resultado, usuarioId, consultorioId, recurso, recursoId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                proxy.registrar(accion, resultado, usuarioId, consultorioId, recurso, recursoId);
+            }
+        });
     }
 
     @Override
