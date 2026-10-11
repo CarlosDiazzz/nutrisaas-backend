@@ -1,5 +1,7 @@
 package mx.nutrisaas.shared.exception;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import java.net.URI;
 import java.sql.SQLException;
 import java.util.List;
@@ -61,6 +63,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.NOT_FOUND, "Recurso no encontrado", ex.getMessage(), "no-encontrado");
     }
 
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ProblemDetail manejarViolacionesDeRestriccion(ConstraintViolationException ex) {
+        List<CampoInvalido> errores = ex.getConstraintViolations().stream()
+                .map(violacion -> new CampoInvalido(nombreDelCampo(violacion.getPropertyPath()), violacion.getMessage()))
+                .toList();
+        ProblemDetail problema = crearProblema(
+                HttpStatus.BAD_REQUEST, "Datos inválidos", MENSAJE_VALIDACION, "datos-invalidos");
+        problema.setProperty("errores", errores);
+        return problema;
+    }
+
+    @ExceptionHandler(NoAutenticadoException.class)
+    public ProblemDetail manejarNoAutenticado(NoAutenticadoException ex) {
+        return crearProblema(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), "no-autenticado");
+    }
+
+    @ExceptionHandler(ConflictoException.class)
+    public ProblemDetail manejarConflicto(ConflictoException ex) {
+        return crearProblema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage(), "conflicto");
+    }
+
     @ExceptionHandler(ReglaDeNegocioException.class)
     public ProblemDetail manejarReglaDeNegocio(ReglaDeNegocioException ex) {
         return crearProblema(
@@ -109,6 +132,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Error inesperado al procesar la petición", ex);
         return crearProblema(
                 HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", MENSAJE_ERROR_INESPERADO, "error-interno");
+    }
+
+    private static String nombreDelCampo(Path ruta) {
+        String completa = ruta.toString();
+        return completa.substring(completa.indexOf('.') + 1);
     }
 
     private static SQLException buscarSqlException(Throwable ex) {

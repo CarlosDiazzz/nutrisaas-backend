@@ -10,3 +10,5 @@ nutrisaas:
     origenes: ${CORS_ORIGINS:http://localhost:5173}
   jwt:
     secreto: ${JWT_SECRET:solo-para-desarrollo-local-cambiar-en-cualquier-otro-entorno}
+  auth:
+    cookie-segura: false
