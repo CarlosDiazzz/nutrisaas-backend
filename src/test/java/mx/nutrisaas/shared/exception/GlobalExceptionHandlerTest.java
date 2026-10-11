@@ -1,5 +1,6 @@
 package mx.nutrisaas.shared.exception;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,9 +13,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+@ExtendWith(OutputCaptureExtension.class)
 @WebMvcTest(controllers = GlobalExceptionHandlerTest.ControladorDePrueba.class)
 @AutoConfigureMockMvc(addFilters = false)
 @Import({GlobalExceptionHandler.class, GlobalExceptionHandlerTest.ControladorDePrueba.class})
@@ -116,6 +121,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void noDeberiaRegistrarEnElLogLosValoresDelRenglonQueViolaLaRestriccion(CapturedOutput salida) throws Exception {
+        mockMvc.perform(get("/prueba/bd/23505")).andExpect(status().isConflict());
+
+        assertThat(salida.getAll()).contains("SQLSTATE 23505").contains("citas_sin_empalme");
+        assertThat(salida.getAll()).doesNotContain("valor-personal-secreto");
+    }
+
+    @Test
     void deberiaResponder500CuandoElSqlStateDeIntegridadNoEstaMapeado() throws Exception {
         mockMvc.perform(get("/prueba/bd/23502"))
                 .andExpect(status().isInternalServerError())
@@ -152,7 +165,7 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/prueba/bd/{sqlState}")
         void integridad(@PathVariable String sqlState) {
-            SQLException causa = new SQLException("detalle sql: restricción \"citas_sin_empalme\"", sqlState);
+            SQLException causa = new SQLException("duplicate key violates unique constraint \"citas_sin_empalme\"; Key (email)=(valor-personal-secreto)", sqlState);
             throw new DataIntegrityViolationException("no se pudo ejecutar", causa);
         }
 
