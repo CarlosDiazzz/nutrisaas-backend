@@ -19,6 +19,13 @@ nutrisaas:
     origenes: ${CORS_ORIGINS}
   jwt:
     secreto: ${JWT_SECRET}
+    expiracion-minutos: 15
+  auth:
+    renovacion-dias: 7
+    # La cookie de renovación solo viaja por HTTPS salvo en desarrollo local.
+    cookie-segura: ${COOKIE_SECURE:true}
+    max-intentos-fallidos: 5
+    minutos-de-bloqueo: 15
 
 management:
   endpoints:

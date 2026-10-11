@@ -1,21 +1,37 @@
 package mx.nutrisaas.shared.tenant;
 
-import java.util.UUID;
+import mx.nutrisaas.shared.exception.AccesoDenegadoException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
  * Identifica el consultorio (tenant) de la petición actual.
  *
- * <p>TODO (HU-06): el {@code consultorioId} se obtendrá del JWT ya validado
- * (claim de consultorio en el {@code SecurityContext}) y <b>nunca</b> del body,
- * de un {@code @PathVariable} ni de un {@code @RequestParam}. Toda consulta de
- * datos de un consultorio debe filtrar por este valor.
+ * <p>El {@code consultorioId} sale <b>solo</b> del JWT ya validado; nunca del body,
+ * de un {@code @PathVariable} ni de un {@code @RequestParam}. Toda consulta de datos
+ * de un consultorio debe filtrar por este valor.
  */
 public final class TenantContext {
 
     private TenantContext() {}
 
-    public static UUID consultorioIdActual() {
-        // TODO (HU-06): leer el claim del JWT desde el SecurityContext.
-        throw new UnsupportedOperationException("Pendiente de implementar en HU-06");
+    public static UsuarioAutenticado usuarioActual() {
+        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
+        if (autenticacion != null && autenticacion.getPrincipal() instanceof UsuarioAutenticado usuario) {
+            return usuario;
+        }
+        throw new AccesoDenegadoException("No hay un usuario autenticado en la petición.");
+    }
+
+    public static Long consultorioIdActual() {
+        Long consultorioId = usuarioActual().consultorioId();
+        if (consultorioId == null) {
+            throw new AccesoDenegadoException("El usuario no pertenece a ningún consultorio.");
+        }
+        return consultorioId;
+    }
+
+    public static Long usuarioIdActual() {
+        return usuarioActual().id();
     }
 }

@@ -10,3 +10,5 @@ nutrisaas:
     origenes: http://localhost:5173
   jwt:
     secreto: secreto-de-prueba-no-usar-fuera-de-tests
+  auth:
+    cookie-segura: false
