@@ -21,3 +21,10 @@ API REST Spring Boot 3 / Java 17 de NutriSaaS (SaaS de gestión nutricional mult
 - Secretos en `application.yml`
 - Registrar datos de pacientes en logs
 - Crear entidades o migraciones sin que la historia lo pida
+- Crear una tabla de un consultorio sin `consultorio_id NOT NULL` ni llaves foráneas compuestas `(consultorio_id, …)`
+- Borrar físicamente datos clínicos (usa baja lógica)
+- Guardar datos derivados (edad, IMC, % de hidratos, vigencia): se calculan
+- Proteger una regla de concurrencia solo con validación del servicio: también va una restricción en la base de datos
+- Editar una migración ya aplicada (todo cambio de esquema es una migración nueva)
+- Mapear columnas generadas (`rol`, `usuario_rol`) como insertables, o usar `Date`/`Timestamp` en lugar de `Instant`/`LocalDate`
+- Exponer al cliente el nombre de una restricción o el SQL de un error de base de datos
