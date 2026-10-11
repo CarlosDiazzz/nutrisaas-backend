@@ -2,6 +2,9 @@ package mx.nutrisaas.paciente.service.impl;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 import mx.nutrisaas.consultorio.service.ConsultorioService;
 import mx.nutrisaas.paciente.domain.ConsentimientoPrivacidad;
 import mx.nutrisaas.paciente.domain.Expediente;
@@ -139,6 +142,22 @@ public class PacienteServiceImpl implements PacienteService {
                     id);
             return new RecursoNoEncontradoException("Paciente no encontrado.");
         });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, String> nombresCompletos(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return pacientes.findByIdInAndConsultorioId(ids, TenantContext.consultorioIdActual()).stream()
+                .collect(Collectors.toMap(Paciente::getId, Paciente::nombreCompleto));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long contarActivos() {
+        return pacientes.countByConsultorioIdAndFechaBajaIsNull(TenantContext.consultorioIdActual());
     }
 
     private void registrar(AccionBitacora accion, Long pacienteId) {

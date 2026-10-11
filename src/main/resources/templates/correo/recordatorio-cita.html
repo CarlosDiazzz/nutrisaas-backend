@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${asunto}">Recordatorio de tu cita</title>
+</head>
+<body style="margin:0;padding:0;background:#eceff1;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceff1;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="620" cellpadding="0" cellspacing="0"
+               style="width:620px;max-width:100%;background:#ffffff;border-radius:10px;overflow:hidden;">
+          <tr>
+            <td style="background:#2E7D5B;color:#ffffff;padding:22px 28px;font-size:20px;font-weight:700;"
+                th:text="${consultorio}">NutriSalud</td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px;line-height:1.7;font-size:15px;">
+              Hola <b th:text="${paciente}">Ana</b>:<br>
+              Te recordamos tu cita de nutrición:
+              <div style="background:#f3f8f5;border:1px solid #d5e8dc;border-radius:10px;padding:16px 18px;margin:16px 0;">
+                <b>Fecha:</b> <span th:text="${fecha}">lunes 1 de marzo de 2027</span><br>
+                <b>Hora:</b> <span th:text="${hora}">10:00 a 10:45</span><br>
+                <span th:if="${lugar != null}"><b>Lugar:</b> <span th:text="${lugar}">Calle Macedonio Alcalá 100</span><br></span>
+                <b>Nutriólogo(a):</b> <span th:text="${nutriologo}">Laura Méndez Torres</span>
+              </div>
+              <span th:if="${telefono != null}">Si no puedes asistir, comunícate al <span th:text="${telefono}">951 100 2030</span>.<br></span>
+              <span style="color:#888888;font-size:13px;">Este correo se envió automáticamente desde NutriSaaS.</span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

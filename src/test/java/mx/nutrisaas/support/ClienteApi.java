@@ -79,6 +79,28 @@ public class ClienteApi {
         return id.longValue();
     }
 
+    /** Agrega un nutriólogo más al consultorio (no hay API para esto en el Sprint 1) y devuelve su id de usuario. */
+    public Long agregarNutriologo(org.springframework.jdbc.core.JdbcTemplate jdbc, Sesion sesion, String nombre) {
+        Long usuarioId = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES (?, 'x', 'NUTRIOLOGO') RETURNING id",
+                Long.class, correoUnico());
+        jdbc.update(
+                "INSERT INTO nutriologos (usuario_id, consultorio_id, nombre, primer_apellido) VALUES (?, ?, ?, 'Prueba')",
+                usuarioId, sesion.consultorioId(), nombre);
+        return usuarioId;
+    }
+
+    /** Agenda una cita y devuelve su id (falla si el servidor no responde 201). */
+    public Long crearCita(Sesion sesion, Long pacienteId, String inicio, String fin) throws Exception {
+        MvcResult resultado = mockMvc.perform(conSesion(post("/api/citas"), sesion)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("pacienteId", pacienteId, "inicio", inicio, "fin", fin))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number id = JsonPath.read(resultado.getResponse().getContentAsString(), "$.id");
+        return id.longValue();
+    }
+
     /** Agrega el encabezado {@code Authorization: Bearer} de la sesión a la petición. */
     public static MockHttpServletRequestBuilder conSesion(MockHttpServletRequestBuilder peticion, Sesion sesion) {
         return peticion.header("Authorization", "Bearer " + sesion.tokenAcceso());

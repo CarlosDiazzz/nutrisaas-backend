@@ -43,6 +43,14 @@ public class NutriologoServiceImpl implements NutriologoService {
 
     @Override
     @Transactional(readOnly = true)
+    public Nutriologo obtenerDelConsultorio(Long usuarioId) {
+        return repositorio
+                .findByUsuarioIdAndConsultorioId(usuarioId, TenantContext.consultorioIdActual())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Nutriólogo no encontrado."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<NutriologoResumenResponse> listarDelConsultorio() {
         return repositorio
                 .findByConsultorioIdOrderByPrimerApellidoAscNombreAsc(TenantContext.consultorioIdActual())

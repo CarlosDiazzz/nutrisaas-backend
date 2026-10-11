@@ -1,6 +1,8 @@
 package mx.nutrisaas.consulta.service.impl;
 
 import java.time.Clock;
+import java.time.Instant;
+import mx.nutrisaas.agenda.service.AgendaService;
 import mx.nutrisaas.consulta.domain.Consulta;
 import mx.nutrisaas.consulta.domain.Medicion;
 import mx.nutrisaas.consulta.dto.ConsultaRequest;
@@ -24,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ConsultaServiceImpl implements ConsultaService {
 
     private final PacienteService pacientes;
+    private final AgendaService agenda;
     private final ConsultaRepository consultas;
     private final BitacoraService bitacora;
     private final ConsultaMapper mapper;
@@ -31,11 +34,13 @@ public class ConsultaServiceImpl implements ConsultaService {
 
     public ConsultaServiceImpl(
             PacienteService pacientes,
+            AgendaService agenda,
             ConsultaRepository consultas,
             BitacoraService bitacora,
             ConsultaMapper mapper,
             Clock reloj) {
         this.pacientes = pacientes;
+        this.agenda = agenda;
         this.consultas = consultas;
         this.bitacora = bitacora;
         this.mapper = mapper;
@@ -52,17 +57,28 @@ public class ConsultaServiceImpl implements ConsultaService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long contar(Instant desde, Instant hasta) {
+        return consultas.countByConsultorioIdAndFechaGreaterThanEqualAndFechaLessThan(
+                TenantContext.consultorioIdActual(), desde, hasta);
+    }
+
+    @Override
     @Transactional
     public ConsultaResponse registrar(Long pacienteId, ConsultaRequest solicitud) {
         Paciente paciente = pacientes.obtenerDelConsultorio(pacienteId);
         if (!paciente.estaActivo()) {
             throw new ReglaDeNegocioException("El paciente está dado de baja; no se pueden registrar consultas.");
         }
+        // Primero la cita: si no se puede atender (cancelada, de otro paciente) no se crea nada.
+        if (solicitud.citaId() != null) {
+            agenda.marcarAtendida(solicitud.citaId(), pacienteId);
+        }
         Consulta consulta = new Consulta(
                 paciente.getConsultorioId(),
                 paciente.getId(),
                 TenantContext.usuarioIdActual(),
-                null,
+                solicitud.citaId(),
                 reloj.instant(),
                 limpiar(solicitud.motivo()),
                 limpiar(solicitud.notas()));

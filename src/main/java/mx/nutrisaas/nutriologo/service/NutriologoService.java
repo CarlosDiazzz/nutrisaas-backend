@@ -16,6 +16,9 @@ public interface NutriologoService {
     /** Perfil por id de usuario, para armar la sesión de una cuenta ya identificada. */
     Nutriologo obtenerPorUsuarioId(Long usuarioId);
 
+    /** Nutriólogo del consultorio del usuario autenticado; uno de otro consultorio responde 404. */
+    Nutriologo obtenerDelConsultorio(Long usuarioId);
+
     List<NutriologoResumenResponse> listarDelConsultorio();
 
     NutriologoResponse obtenerYo();
