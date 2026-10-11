@@ -140,10 +140,10 @@ public PacienteServiceImpl(PacienteRepository repositorio) { this.repositorio = 
 ```java
 // Incorrecto: el cliente decide de qué consultorio quiere los datos
 @GetMapping("/api/pacientes")
-Page<PacienteResponse> listar(@RequestParam UUID consultorioId, Pageable p) { ... }
+Page<PacienteResponse> listar(@RequestParam Long consultorioId, Pageable p) { ... }
 
 // Correcto: el servicio lee el consultorio del JWT
-UUID consultorioId = TenantContext.consultorioIdActual();
+Long consultorioId = TenantContext.consultorioIdActual();
 return repositorio.findByConsultorioId(consultorioId, pageable).map(mapper::aResponse);
 ```
 
@@ -154,3 +154,23 @@ return repositorio.findByConsultorioId(consultorioId, pageable).map(mapper::aRes
 - Cambios de base de datos **solo** con migraciones Flyway versionadas; nunca `ddl-auto=update`.
 - Pruebas: servicios con JUnit 5 + Mockito; controladores con `@WebMvcTest`; integración con Testcontainers. Nombres descriptivos: `deberiaRechazarCitaCuandoSeEmpalma()`. Toda regla de negocio y todo filtro por consultorio tiene prueba.
 
+## 3. Base de datos
+
+El modelo está documentado en `nutrisaas-infra/docs/modelo-datos/` (3FN, multi-tenant). Reglas:
+
+- **Aislamiento:** toda tabla nueva de un consultorio lleva `consultorio_id NOT NULL` y llaves foráneas compuestas `(consultorio_id, …)`, para que la base impida mezclar datos de consultorios distintos.
+- **Baja lógica:** nada clínico se borra físicamente; se marca con una fecha de baja.
+- **Datos derivados:** no se almacenan (edad, IMC, % de hidratos, vigencia). Se calculan al responder.
+- **Concurrencia:** las reglas de concurrencia (por ejemplo, el empalme de citas) se protegen con restricciones de la base de datos, no solo con validaciones del servicio. El servicio valida para dar un mensaje claro; la restricción cubre las carreras.
+- **Migraciones:** el esquema cambia solo con migraciones Flyway nuevas. **Nunca se edita una migración ya aplicada.**
+- **Errores de integridad:** el `GlobalExceptionHandler` traduce el SQLSTATE (23505 → 409, 23P01 → 409, 23503 → 409, 23514 → 400) sin exponer nombres de restricciones ni SQL.
+
+### Guía de mapeo JPA (resumen de la sección 8 del análisis)
+
+- **Columnas generadas** (`rol` en `nutriologos` y `administradores`, `usuario_rol` en `pacientes`): no se mapean, o con `@Column(insertable = false, updatable = false)`.
+- **Llaves foráneas compuestas:** `consultorioId` es una columna `Long` normal, tomada siempre de `TenantContext`. Las relaciones usan `@ManyToOne @JoinColumn(name = "paciente_id")` hacia el `id` de la otra tabla; la base valida la combinación completa.
+- **Llave primaria compartida** (`expedientes`, `mediciones`): `@Id` + `@MapsId` sobre la relación `@OneToOne`.
+- **Llaves naturales compuestas** (`distribucion_equivalentes`, `menu_alimentos`): `@EmbeddedId` con un `record` o `@IdClass`.
+- **Identidad:** `@GeneratedValue(strategy = GenerationType.IDENTITY)`.
+- **Fechas:** `Instant` para `TIMESTAMPTZ` y `LocalDate` para `DATE`; la conversión a la zona del consultorio se hace al mostrar.
+- **`ddl-auto=validate`** siempre. Nunca `update`.
