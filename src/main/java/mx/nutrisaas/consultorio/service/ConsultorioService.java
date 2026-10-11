@@ -1,5 +1,7 @@
 package mx.nutrisaas.consultorio.service;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import mx.nutrisaas.consultorio.domain.Consultorio;
 import mx.nutrisaas.consultorio.dto.ConsultorioRequest;
@@ -16,6 +18,12 @@ public interface ConsultorioService {
     Consultorio obtener(Long consultorioId);
 
     ConsultorioResponse obtenerActual();
+
+    /** Zona horaria del consultorio del usuario autenticado. */
+    ZoneId zonaHorariaActual();
+
+    /** La fecha de hoy en la zona horaria del consultorio del usuario autenticado. */
+    LocalDate hoy();
 
     ConsultorioResponse actualizar(ConsultorioRequest solicitud);
 

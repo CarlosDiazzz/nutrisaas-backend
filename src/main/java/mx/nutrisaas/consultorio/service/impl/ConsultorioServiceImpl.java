@@ -1,5 +1,8 @@
 package mx.nutrisaas.consultorio.service.impl;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import mx.nutrisaas.consultorio.domain.Consultorio;
@@ -25,12 +28,17 @@ public class ConsultorioServiceImpl implements ConsultorioService {
     private final ConsultorioRepository consultorios;
     private final HorarioAtencionRepository horarios;
     private final ConsultorioMapper mapper;
+    private final Clock reloj;
 
     public ConsultorioServiceImpl(
-            ConsultorioRepository consultorios, HorarioAtencionRepository horarios, ConsultorioMapper mapper) {
+            ConsultorioRepository consultorios,
+            HorarioAtencionRepository horarios,
+            ConsultorioMapper mapper,
+            Clock reloj) {
         this.consultorios = consultorios;
         this.horarios = horarios;
         this.mapper = mapper;
+        this.reloj = reloj;
     }
 
     @Override
@@ -51,6 +59,18 @@ public class ConsultorioServiceImpl implements ConsultorioService {
     @Transactional(readOnly = true)
     public ConsultorioResponse obtenerActual() {
         return mapper.aResponse(obtener(TenantContext.consultorioIdActual()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ZoneId zonaHorariaActual() {
+        return ZoneId.of(obtener(TenantContext.consultorioIdActual()).getZonaHoraria());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LocalDate hoy() {
+        return LocalDate.now(reloj.withZone(zonaHorariaActual()));
     }
 
     @Override
