@@ -1,6 +1,7 @@
 package mx.nutrisaas.shared.exception;
 
 import java.net.URI;
+import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -31,6 +33,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String MENSAJE_ACCESO_DENEGADO =
             "No tienes permiso para realizar esta operación.";
     private static final String MENSAJE_VALIDACION = "Los datos enviados no son válidos.";
+
+    // SQLSTATE de PostgreSQL para violaciones de integridad.
+    private static final String SQLSTATE_DUPLICADO = "23505";
+    private static final String SQLSTATE_EMPALME = "23P01";
+    private static final String SQLSTATE_LLAVE_FORANEA = "23503";
+    private static final String SQLSTATE_CHECK = "23514";
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -65,12 +73,51 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.FORBIDDEN, "Acceso denegado", MENSAJE_ACCESO_DENEGADO, "acceso-denegado");
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail manejarIntegridadDeDatos(DataIntegrityViolationException ex) {
+        SQLException causa = buscarSqlException(ex);
+        String sqlState = causa == null ? null : causa.getSQLState();
+        // El nombre de la restricción y el SQL solo se registran; nunca llegan al cliente.
+        log.warn("Violación de integridad en la base de datos (SQLSTATE {})", sqlState, ex);
+        if (SQLSTATE_DUPLICADO.equals(sqlState)) {
+            return crearProblema(HttpStatus.CONFLICT, "Registro duplicado", "El registro ya existe.", "registro-duplicado");
+        }
+        if (SQLSTATE_EMPALME.equals(sqlState)) {
+            return crearProblema(
+                    HttpStatus.CONFLICT, "Horario empalmado", "El horario se empalma con otro registro.", "horario-empalmado");
+        }
+        if (SQLSTATE_LLAVE_FORANEA.equals(sqlState)) {
+            return crearProblema(
+                    HttpStatus.CONFLICT,
+                    "Referencia inválida",
+                    "La operación hace referencia a datos inexistentes o en uso.",
+                    "referencia-invalida");
+        }
+        if (SQLSTATE_CHECK.equals(sqlState)) {
+            return crearProblema(
+                    HttpStatus.BAD_REQUEST,
+                    "Datos inválidos",
+                    "Algún dato no cumple las reglas de validación.",
+                    "datos-invalidos");
+        }
+        return manejarErrorInesperado(ex);
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail manejarErrorInesperado(Exception ex) {
         // La traza queda solo en el log del servidor; el cliente recibe un mensaje genérico.
         log.error("Error inesperado al procesar la petición", ex);
         return crearProblema(
                 HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", MENSAJE_ERROR_INESPERADO, "error-interno");
+    }
+
+    private static SQLException buscarSqlException(Throwable ex) {
+        for (Throwable actual = ex; actual != null; actual = actual.getCause()) {
+            if (actual instanceof SQLException sql) {
+                return sql;
+            }
+        }
+        return null;
     }
 
     private static ProblemDetail crearProblema(HttpStatus estado, String titulo, String detalle, String tipo) {
