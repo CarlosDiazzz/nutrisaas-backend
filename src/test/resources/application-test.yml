@@ -1,5 +1,8 @@
 # Valores ficticios solo para pruebas; la base de datos la provee Testcontainers.
 spring:
+  flyway:
+    # Además de las migraciones, los datos de desarrollo del catálogo (nunca en producción).
+    locations: classpath:db/migration,classpath:db/dev
   datasource:
     url: jdbc:postgresql://localhost:5432/prueba
     username: prueba
