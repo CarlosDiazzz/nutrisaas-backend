@@ -2,6 +2,8 @@ package mx.nutrisaas.catalogo.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.EnumType;
@@ -20,6 +22,7 @@ import java.time.Instant;
 public class Alimento {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "subgrupo_id", nullable = false)
@@ -69,6 +72,47 @@ public class Alimento {
     private Instant importadoEn;
 
     protected Alimento() {}
+
+    /** Alimento nuevo de un consultorio (importado o propio). El catálogo global del SMAE no se crea desde la API. */
+    public static Alimento delConsultorio(Long consultorioId, FuenteAlimento fuente, String fuenteId, Instant importadoEn) {
+        Alimento alimento = new Alimento();
+        alimento.consultorioId = consultorioId;
+        alimento.fuente = fuente;
+        alimento.fuenteId = fuenteId;
+        alimento.importadoEn = importadoEn;
+        alimento.activo = true;
+        return alimento;
+    }
+
+    /** Datos que el nutriólogo puede editar de un alimento de su consultorio. */
+    public void actualizar(
+            String nombre,
+            Short subgrupoId,
+            BigDecimal cantidad,
+            Short unidadId,
+            BigDecimal pesoNetoG,
+            BigDecimal energiaKcal100g,
+            BigDecimal proteinaG100g,
+            BigDecimal lipidosG100g,
+            BigDecimal hidratosG100g) {
+        this.nombre = nombre;
+        this.subgrupoId = subgrupoId;
+        this.cantidad = cantidad;
+        this.unidadId = unidadId;
+        this.pesoNetoG = pesoNetoG;
+        this.energiaKcal100g = energiaKcal100g;
+        this.proteinaG100g = proteinaG100g;
+        this.lipidosG100g = lipidosG100g;
+        this.hidratosG100g = hidratosG100g;
+    }
+
+    public void desactivar() {
+        this.activo = false;
+    }
+
+    public void reactivar() {
+        this.activo = true;
+    }
 
     public Long getId() {
         return id;

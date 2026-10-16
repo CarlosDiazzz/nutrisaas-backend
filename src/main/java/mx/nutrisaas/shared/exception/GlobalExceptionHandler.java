@@ -86,6 +86,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return crearProblema(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), "no-autenticado");
     }
 
+    @ExceptionHandler(ServicioExternoNoDisponibleException.class)
+    public ProblemDetail manejarServicioExterno(ServicioExternoNoDisponibleException ex) {
+        // La causa técnica (HTTP 429, tiempo agotado…) ya se registró donde ocurrió; el cliente solo recibe el aviso.
+        return crearProblema(
+                HttpStatus.SERVICE_UNAVAILABLE, "Servicio externo no disponible", ex.getMessage(), "servicio-externo");
+    }
+
     @ExceptionHandler(ConflictoException.class)
     public ProblemDetail manejarConflicto(ConflictoException ex) {
         return crearProblema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage(), "conflicto");

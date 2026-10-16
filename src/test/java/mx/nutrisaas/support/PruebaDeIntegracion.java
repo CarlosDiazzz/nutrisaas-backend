@@ -8,6 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
 
 /** Contexto completo de Spring con MockMvc y PostgreSQL real (Testcontainers). */
 @Target(ElementType.TYPE)
@@ -15,5 +16,6 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = ExternoSimuladoInitializer.class)
 @Import({ContenedorPostgresConfig.class, CorreoDePruebaConfig.class})
 public @interface PruebaDeIntegracion {}

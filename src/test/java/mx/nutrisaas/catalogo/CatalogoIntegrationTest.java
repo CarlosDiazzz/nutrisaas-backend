@@ -110,13 +110,15 @@ class CatalogoIntegrationTest {
     }
 
     @Test
-    void noDeberiaPermitirModificarElCatalogo() throws Exception {
+    void gruposUnidadesYTiemposDeComidaDeberianSerDeSoloLectura() throws Exception {
         Sesion sesion = api.registrar("Catalogo solo lectura");
 
-        mockMvc.perform(ClienteApi.conSesion(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/catalogo/alimentos"), sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isMethodNotAllowed());
+        for (String ruta : new String[] {"/api/catalogo/grupos", "/api/catalogo/unidades", "/api/catalogo/tiempos-comida"}) {
+            mockMvc.perform(ClienteApi.conSesion(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(ruta), sesion)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isMethodNotAllowed());
+        }
     }
 
     @Test

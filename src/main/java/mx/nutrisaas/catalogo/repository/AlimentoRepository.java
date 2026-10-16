@@ -1,7 +1,10 @@
 package mx.nutrisaas.catalogo.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import mx.nutrisaas.catalogo.domain.Alimento;
+import mx.nutrisaas.catalogo.domain.FuenteAlimento;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +25,24 @@ public interface AlimentoRepository extends JpaRepository<Alimento, Long> {
      */
     @Query("select a from Alimento a where a.id = :id and (a.consultorioId is null or a.consultorioId = :consultorioId)")
     Optional<Alimento> buscarAccesible(@Param("id") Long id, @Param("consultorioId") Long consultorioId);
+
+    /** El alimento que el consultorio ya importó de esa fuente externa (activo o no). */
+    Optional<Alimento> findByConsultorioIdAndFuenteAndFuenteId(Long consultorioId, FuenteAlimento fuente, String fuenteId);
+
+    /** Alimento que pertenece al consultorio (los globales no entran: no se pueden editar). */
+    Optional<Alimento> findByIdAndConsultorioId(Long id, Long consultorioId);
+
+    /** Identificadores externos que el consultorio ya importó, para marcarlos en los resultados de búsqueda. */
+    @Query("select a.fuenteId from Alimento a where a.consultorioId = :consultorioId and a.fuente = :fuente "
+            + "and a.activo = true and a.fuenteId in :fuenteIds")
+    List<String> fuenteIdsImportados(
+            @Param("consultorioId") Long consultorioId,
+            @Param("fuente") FuenteAlimento fuente,
+            @Param("fuenteIds") Collection<String> fuenteIds);
+
+    /** {@code true} si algún menú usa el alimento; entonces no se borra, solo se desactiva. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM menu_alimentos WHERE alimento_id = :id)", nativeQuery = true)
+    boolean estaEnAlgunMenu(@Param("id") Long id);
 
     /**
      * Alimentos activos visibles para el consultorio (globales más los suyos) con filtros opcionales y búsqueda por similitud.

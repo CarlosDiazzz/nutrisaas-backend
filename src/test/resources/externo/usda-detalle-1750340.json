@@ -1,0 +1,494 @@
+{
+ "fdcId": 1750340,
+ "description": "Apples, fuji, with skin, raw",
+ "publicationDate": "10/30/2020",
+ "foodNutrients": [
+  {
+   "type": "FoodNutrient",
+   "nutrient": {
+    "id": 2047,
+    "number": "957",
+    "name": "Energy (Atwater General Factors)",
+    "rank": 280,
+    "unitName": "kcal"
+   },
+   "foodNutrientDerivation": {
+    "id": 49,
+    "code": "NC",
+    "description": "Calculated",
+    "foodNutrientSource": {
+     "id": 2,
+     "code": "4",
+     "description": "Calculated or imputed"
+    }
+   },
+   "id": 21115522,
+   "amount": 64.6609,
+   "nutrientAnalysisDetails": []
+  },
+  {
+   "type": "FoodNutrient",
+   "nutrient": {
+    "id": 2048,
+    "number": "958",
+    "name": "Energy (Atwater Specific Factors)",
+    "rank": 290,
+    "unitName": "kcal"
+   },
+   "foodNutrientDerivation": {
+    "id": 49,
+    "code": "NC",
+    "description": "Calculated",
+    "foodNutrientSource": {
+     "id": 2,
+     "code": "4",
+     "description": "Calculated or imputed"
+    }
+   },
+   "id": 21115523,
+   "amount": 58.20306,
+   "nutrientAnalysisDetails": []
+  },
+  {
+   "type": "FoodNutrient",
+   "nutrient": {
+    "id": 1003,
+    "number": "203",
+    "name": "Protein",
+    "rank": 600,
+    "unitName": "g"
+   },
+   "foodNutrientDerivation": {
+    "id": 49,
+    "code": "NC",
+    "description": "Calculated",
+    "foodNutrientSource": {
+     "id": 2,
+     "code": "4",
+     "description": "Calculated or imputed"
+    }
+   },
+   "id": 21115520,
+   "amount": 0.1484375,
+   "max": 0.25,
+   "min": 0.0,
+   "median": 0.125,
+   "nutrientAnalysisDetails": []
+  },
+  {
+   "type": "FoodNutrient",
+   "nutrient": {
+    "id": 1004,
+    "number": "204",
+    "name": "Total lipid (fat)",
+    "rank": 800,
+    "unitName": "g"
+   },
+   "foodNutrientDerivation": {
+    "id": 1,
+    "code": "A",
+    "description": "Analytical",
+    "foodNutrientSource": {
+     "id": 1,
+     "code": "1",
+     "description": "Analytical or derived from analytical"
+    }
+   },
+   "id": 21115474,
+   "amount": 0.1625,
+   "dataPoints": 8,
+   "max": 0.3,
+   "min": 0.0,
+   "median": 0.2,
+   "minYearAcquired": 2020,
+   "nutrientAnalysisDetails": [
+    {
+     "subSampleId": 1752851,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750427,
+       "purchaseDate": "4/16/2020",
+       "storeCity": "Blacksburg",
+       "storeState": "VA",
+       "packerCity": "Cincinnati",
+       "packerState": "OH"
+      }
+     ],
+     "amount": 0.1,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752878,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750429,
+       "purchaseDate": "4/20/2020",
+       "storeCity": "Burtonsville",
+       "storeState": "MD",
+       "packerCity": "Landover",
+       "packerState": "MD"
+      }
+     ],
+     "amount": 0.2,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752916,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750431,
+       "purchaseDate": "4/20/2020",
+       "storeCity": "Burtonsville",
+       "storeState": "MD",
+       "packerCity": "Landover",
+       "packerState": "MD"
+      }
+     ],
+     "amount": 0.0,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "loq": 0.1,
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752935,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750433,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Beltsville",
+       "storeState": "MD",
+       "packerCity": "Selah",
+       "packerState": "WA"
+      }
+     ],
+     "amount": 0.1,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752964,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750435,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Riverdale Park",
+       "storeState": "MD",
+       "packerCity": "Yakima",
+       "packerState": "WA"
+      }
+     ],
+     "amount": 0.2,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752976,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750437,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "College Park",
+       "storeState": "MD",
+       "packerCity": "Lancaster",
+       "packerState": "PA"
+      }
+     ],
+     "amount": 0.3,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1753000,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750439,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Hyattsville",
+       "storeState": "MD",
+       "packerCity": "Pleasanton",
+       "packerState": "CA"
+      }
+     ],
+     "amount": 0.2,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1753021,
+     "nutrientId": 1004,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750441,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Hyattsville",
+       "storeState": "MD",
+       "packerCity": "Yakima",
+       "packerState": "WA"
+      }
+     ],
+     "amount": 0.2,
+     "labMethodTechnique": "Acid hydrolysis",
+     "labMethodDescription": "AOAC 922.06",
+     "labMethodOriginalDescription": "922.06 (32.1.14) Fat in Flour, Acid Hydrolysis Method",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    }
+   ],
+   "loq": 0.1
+  },
+  {
+   "type": "FoodNutrient",
+   "nutrient": {
+    "id": 1005,
+    "number": "205",
+    "name": "Carbohydrate, by difference",
+    "rank": 1110,
+    "unitName": "g"
+   },
+   "foodNutrientDerivation": {
+    "id": 49,
+    "code": "NC",
+    "description": "Calculated",
+    "foodNutrientSource": {
+     "id": 2,
+     "code": "4",
+     "description": "Calculated or imputed"
+    }
+   },
+   "id": 21115521,
+   "amount": 15.6511625,
+   "nutrientAnalysisDetails": []
+  },
+  {
+   "type": "FoodNutrient",
+   "nutrient": {
+    "id": 2000,
+    "number": "269",
+    "name": "Total Sugars",
+    "rank": 1510,
+    "unitName": "g"
+   },
+   "foodNutrientDerivation": {
+    "id": 1,
+    "code": "A",
+    "description": "Analytical",
+    "foodNutrientSource": {
+     "id": 1,
+     "code": "1",
+     "description": "Analytical or derived from analytical"
+    }
+   },
+   "id": 21115469,
+   "amount": 13.33,
+   "dataPoints": 8,
+   "max": 15.28,
+   "min": 11.56,
+   "median": 13.42,
+   "minYearAcquired": 2020,
+   "nutrientAnalysisDetails": [
+    {
+     "subSampleId": 1752860,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750427,
+       "purchaseDate": "4/16/2020",
+       "storeCity": "Blacksburg",
+       "storeState": "VA",
+       "packerCity": "Cincinnati",
+       "packerState": "OH"
+      }
+     ],
+     "amount": 13.64,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752885,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750429,
+       "purchaseDate": "4/20/2020",
+       "storeCity": "Burtonsville",
+       "storeState": "MD",
+       "packerCity": "Landover",
+       "packerState": "MD"
+      }
+     ],
+     "amount": 12.69,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752901,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750431,
+       "purchaseDate": "4/20/2020",
+       "storeCity": "Burtonsville",
+       "storeState": "MD",
+       "packerCity": "Landover",
+       "packerState": "MD"
+      }
+     ],
+     "amount": 13.51,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752940,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750433,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Beltsville",
+       "storeState": "MD",
+       "packerCity": "Selah",
+       "packerState": "WA"
+      }
+     ],
+     "amount": 15.0,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752960,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750435,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Riverdale Park",
+       "storeState": "MD",
+       "packerCity": "Yakima",
+       "packerState": "WA"
+      }
+     ],
+     "amount": 11.65,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1752982,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750437,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "College Park",
+       "storeState": "MD",
+       "packerCity": "Lancaster",
+       "packerState": "PA"
+      }
+     ],
+     "amount": 11.56,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1753009,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750439,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Hyattsville",
+       "storeState": "MD",
+       "packerCity": "Pleasanton",
+       "packerState": "CA"
+      }
+     ],
+     "amount": 15.28,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    },
+    {
+     "subSampleId": 1753029,
+     "nutrientId": 2000,
+     "nutrientAcquisitionDetails": [
+      {
+       "sampleUnitId": 1750441,
+       "purchaseDate": "5/5/2020",
+       "storeCity": "Hyattsville",
+       "storeState": "MD",
+       "packerCity": "Yakima",
+       "packerState": "WA"
+      }
+     ],
+     "amount": 13.32,
+     "labMethodTechnique": "HPLC",
+     "labMethodDescription": "AOAC 982.14 mod",
+     "labMethodOriginalDescription": "Eurofins modified 982.14 (32.2.07) Glucose, Fructose, Sucrose and Maltose in Presweetened Cereal",
+     "labMethodLink": "https://doi.org/10.1093/9780197610145.001.0001"
+    }
+   ]
+  }
+ ],
+ "foodPortions": [
+  {
+   "id": 312671,
+   "dataPoints": 0,
+   "gramWeight": 140.0,
+   "sequenceNumber": 1,
+   "amount": 1.0,
+   "measureUnit": {
+    "id": 1121,
+    "name": "RACC",
+    "abbreviation": "RACC"
+   }
+  }
+ ],
+ "dataType": "Foundation",
+ "foodClass": "FinalFood",
+ "scientificName": "Malus domestica",
+ "inputFoods": [],
+ "foodComponents": [],
+ "foodAttributes": [],
+ "nutrientConversionFactors": [],
+ "ndbNumber": 9504,
+ "isHistoricalReference": false,
+ "foodCategory": {
+  "id": 9,
+  "code": "0900",
+  "description": "Fruits and Fruit Juices"
+ }
+}

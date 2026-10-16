@@ -8,5 +8,6 @@ public enum AccionBitacora {
     EDITAR_PACIENTE,
     BAJA_PACIENTE,
     REGISTRAR_CONSULTA,
+    IMPORTAR_ALIMENTO,
     ACCESO_DENEGADO
 }
