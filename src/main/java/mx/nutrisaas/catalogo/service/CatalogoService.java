@@ -1,6 +1,7 @@
 package mx.nutrisaas.catalogo.service;
 
 import java.util.List;
+import mx.nutrisaas.catalogo.domain.FuenteAlimento;
 import mx.nutrisaas.catalogo.dto.AlimentoResponse;
 import mx.nutrisaas.catalogo.dto.GrupoResponse;
 import mx.nutrisaas.catalogo.dto.TiempoComidaResponse;
@@ -19,12 +20,19 @@ public interface CatalogoService {
     List<TiempoComidaResponse> listarTiemposComida();
 
     /**
-     * Alimentos activos. Con {@code texto} busca por similitud (tolera errores de escritura) o por coincidencia
+     * Alimento visible para el consultorio del usuario: global o propio. Uno de otro consultorio responde 404.
+     * Incluye alimentos desactivados, porque un menú que ya los usa debe poder mostrarlos.
+     */
+    AlimentoResponse obtenerAlimento(Long id);
+
+    /**
+     * Alimentos activos del catálogo global y del consultorio del usuario. Con {@code texto} busca por similitud (tolera errores de escritura) o por coincidencia
      * del nombre, y ordena por similitud; sin texto, por nombre.
      *
      * @param grupoId filtro por grupo; nulo para no filtrar
      * @param subgrupoId filtro por subgrupo; nulo para no filtrar
+     * @param fuente filtro por origen; nulo para todos
      */
     PaginaResponse<AlimentoResponse> buscarAlimentos(
-            String texto, Long grupoId, Long subgrupoId, int pagina, int tamano);
+            String texto, Long grupoId, Long subgrupoId, FuenteAlimento fuente, int pagina, int tamano);
 }

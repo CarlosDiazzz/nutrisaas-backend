@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import mx.nutrisaas.catalogo.domain.Alimento;
+import mx.nutrisaas.catalogo.domain.FuenteAlimento;
 import mx.nutrisaas.catalogo.domain.GrupoAlimento;
 import mx.nutrisaas.catalogo.domain.SubgrupoAlimento;
 import mx.nutrisaas.catalogo.dto.AlimentoResponse;
@@ -20,6 +22,8 @@ import mx.nutrisaas.catalogo.repository.TiempoComidaRepository;
 import mx.nutrisaas.catalogo.repository.UnidadMedidaRepository;
 import mx.nutrisaas.catalogo.service.CatalogoService;
 import mx.nutrisaas.shared.dto.PaginaResponse;
+import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
+import mx.nutrisaas.shared.tenant.TenantContext;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -58,8 +62,8 @@ public class CatalogoServiceImpl implements CatalogoService {
     @Transactional(readOnly = true)
     public List<GrupoResponse> listarGrupos() {
         Map<Short, List<SubgrupoResponse>> subgruposPorGrupo = subgrupos.findAll().stream()
-                // De menor a mayor aporte de energía (muy bajo → alto aporte de grasa, sin grasa → con grasa).
-                .sorted(Comparator.comparing(SubgrupoAlimento::getEnergiaKcal).thenComparing(SubgrupoAlimento::getNombre))
+                // Por nombre dentro de cada grupo; los grupos van por su orden (el de los chips).
+                .sorted(Comparator.comparing(SubgrupoAlimento::getNombre))
                 .collect(Collectors.groupingBy(
                         SubgrupoAlimento::getGrupoId, Collectors.mapping(mapper::aResponse, Collectors.toList())));
         return grupos.findAll().stream()
@@ -85,24 +89,42 @@ public class CatalogoServiceImpl implements CatalogoService {
 
     @Override
     @Transactional(readOnly = true)
+    public AlimentoResponse obtenerAlimento(Long id) {
+        Alimento alimento = alimentos
+                .buscarAccesible(id, TenantContext.consultorioIdActual())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Alimento no encontrado."));
+        return aResponse(alimento, referencias.subgruposPorId(), referencias.unidadesPorId(), referencias.nombresDeGrupo());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PaginaResponse<AlimentoResponse> buscarAlimentos(
-            String texto, Long grupoId, Long subgrupoId, int pagina, int tamano) {
+            String texto, Long grupoId, Long subgrupoId, FuenteAlimento fuente, int pagina, int tamano) {
         String limpio = texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT);
         var resultado = alimentos.buscar(
                 escaparComodines(limpio),
                 limpio,
                 grupoId == null ? AlimentoRepository.SIN_FILTRO : grupoId,
                 subgrupoId == null ? AlimentoRepository.SIN_FILTRO : subgrupoId,
+                TenantContext.consultorioIdActual(),
+                fuente == null ? AlimentoRepository.TODAS_LAS_FUENTES : fuente.name(),
                 PageRequest.of(pagina, tamano));
 
         Map<Short, SubgrupoResponse> subgruposPorId = referencias.subgruposPorId();
         Map<Short, UnidadResponse> unidadesPorId = referencias.unidadesPorId();
         Map<Short, String> nombresDeGrupo = referencias.nombresDeGrupo();
-        return PaginaResponse.de(resultado, alimento -> {
-            SubgrupoResponse subgrupo = subgruposPorId.get(alimento.getSubgrupoId());
-            return mapper.aResponse(
-                    alimento, subgrupo, unidadesPorId.get(alimento.getUnidadId()), nombresDeGrupo.get(subgrupo.grupoId()));
-        });
+        return PaginaResponse.de(
+                resultado, alimento -> aResponse(alimento, subgruposPorId, unidadesPorId, nombresDeGrupo));
+    }
+
+    private AlimentoResponse aResponse(
+            Alimento alimento,
+            Map<Short, SubgrupoResponse> subgruposPorId,
+            Map<Short, UnidadResponse> unidadesPorId,
+            Map<Short, String> nombresDeGrupo) {
+        SubgrupoResponse subgrupo = subgruposPorId.get(alimento.getSubgrupoId());
+        return mapper.aResponse(
+                alimento, subgrupo, unidadesPorId.get(alimento.getUnidadId()), nombresDeGrupo.get(subgrupo.grupoId()));
     }
 
     // % y _ son comodines de LIKE: se escapan para que el usuario los busque como texto.

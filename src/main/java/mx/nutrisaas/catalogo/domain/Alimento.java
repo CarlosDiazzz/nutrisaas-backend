@@ -4,15 +4,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.math.BigDecimal;
-import org.hibernate.annotations.Immutable;
+import java.time.Instant;
 
 /**
  * Alimento del catálogo: la {@code cantidad} de su {@code unidad} equivale a UN equivalente de su subgrupo.
- * Catálogo global (sin consultorio) y de solo lectura para los nutriólogos.
+ *
+ * <p>Con {@code consultorioId} nulo es del catálogo global del SMAE (solo lectura para los nutriólogos); con valor,
+ * es un alimento importado o propio de ese consultorio. Los nutrientes por 100 g son los publicados por la fuente.
  */
 @Entity
-@Immutable
 @Table(name = "alimentos")
 public class Alimento {
 
@@ -39,6 +42,31 @@ public class Alimento {
 
     @Column(nullable = false)
     private boolean activo;
+
+    @Column(name = "consultorio_id", updatable = false)
+    private Long consultorioId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, updatable = false)
+    private FuenteAlimento fuente = FuenteAlimento.SMAE;
+
+    @Column(name = "fuente_id", length = 40, updatable = false)
+    private String fuenteId;
+
+    @Column(name = "energia_kcal_100g", precision = 6, scale = 2)
+    private BigDecimal energiaKcal100g;
+
+    @Column(name = "proteina_g_100g", precision = 6, scale = 2)
+    private BigDecimal proteinaG100g;
+
+    @Column(name = "lipidos_g_100g", precision = 6, scale = 2)
+    private BigDecimal lipidosG100g;
+
+    @Column(name = "hidratos_g_100g", precision = 6, scale = 2)
+    private BigDecimal hidratosG100g;
+
+    @Column(name = "importado_en", updatable = false)
+    private Instant importadoEn;
 
     protected Alimento() {}
 
@@ -72,5 +100,42 @@ public class Alimento {
 
     public boolean isActivo() {
         return activo;
+    }
+
+    public Long getConsultorioId() {
+        return consultorioId;
+    }
+
+    public FuenteAlimento getFuente() {
+        return fuente;
+    }
+
+    public String getFuenteId() {
+        return fuenteId;
+    }
+
+    public BigDecimal getEnergiaKcal100g() {
+        return energiaKcal100g;
+    }
+
+    public BigDecimal getProteinaG100g() {
+        return proteinaG100g;
+    }
+
+    public BigDecimal getLipidosG100g() {
+        return lipidosG100g;
+    }
+
+    public BigDecimal getHidratosG100g() {
+        return hidratosG100g;
+    }
+
+    public Instant getImportadoEn() {
+        return importadoEn;
+    }
+
+    /** {@code true} si es del catálogo global del SMAE (visible para todos los consultorios). */
+    public boolean esGlobal() {
+        return consultorioId == null;
     }
 }

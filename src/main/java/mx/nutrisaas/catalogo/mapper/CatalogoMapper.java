@@ -42,6 +42,14 @@ public class CatalogoMapper {
                 alimento.getPesoBrutoG(),
                 alimento.getPesoNetoG(),
                 subgrupo,
-                grupoNombre);
+                grupoNombre,
+                alimento.getFuente(),
+                alimento.getFuenteId(),
+                !alimento.esGlobal(),
+                alimento.isActivo(),
+                alimento.getEnergiaKcal100g(),
+                alimento.getProteinaG100g(),
+                alimento.getLipidosG100g(),
+                alimento.getHidratosG100g());
     }
 }
