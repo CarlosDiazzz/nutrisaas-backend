@@ -15,6 +15,7 @@ public record RequerimientoResponse(
         @Schema(example = "162.0") BigDecimal tallaCm,
         ImcResponse imc,
         @Schema(example = "SEDENTARIO") String nivelActividad,
+        @Schema(example = "Sedentario o actividad ligera (PAL 1.40–1.69)") String nivelActividadDescripcion,
         @Schema(description = "Factor del nivel de actividad del expediente", example = "1.55") BigDecimal factorSugerido,
         @Schema(description = "Factor con el que se calculó el GET", example = "1.55") BigDecimal factorActividad,
         @Schema(description = "El GEB de las tres fórmulas, para compararlas") List<GebPorFormula> gebPorFormula,

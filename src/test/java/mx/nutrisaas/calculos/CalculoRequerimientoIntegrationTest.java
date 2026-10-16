@@ -79,6 +79,7 @@ class CalculoRequerimientoIntegrationTest {
                 .andExpect(jsonPath("$.imc.etiqueta").value("Preobesidad"))
                 .andExpect(jsonPath("$.imc.variante").value("aviso"))
                 .andExpect(jsonPath("$.nivelActividad").value("SEDENTARIO"))
+                .andExpect(jsonPath("$.nivelActividadDescripcion").value("Sedentario o actividad ligera (PAL 1.40–1.69)"))
                 .andExpect(jsonPath("$.factorSugerido").value(1.55))
                 .andExpect(jsonPath("$.factorActividad").value(1.55))
                 .andExpect(jsonPath("$.formulaGeb").value("MIFFLIN_ST_JEOR"))

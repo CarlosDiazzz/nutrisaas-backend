@@ -92,6 +92,7 @@ public class CalculoRequerimientoServiceImpl implements CalculoRequerimientoServ
                 medicion.tallaCm(),
                 new ImcResponse(imc.valor(), imc.clasificacion().name(), imc.clasificacion().etiqueta(), imc.clasificacion().variante()),
                 nivel == null ? null : nivel.codigo(),
+                nivel == null ? null : nivel.descripcion(),
                 nivel == null ? null : nivel.factorSugerido(),
                 factor,
                 porFormula,
