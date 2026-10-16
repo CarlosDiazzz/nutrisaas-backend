@@ -87,6 +87,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return crearProblema(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), "no-autenticado");
     }
 
+    @ExceptionHandler(FuncionNoDisponibleException.class)
+    public ProblemDetail manejarFuncionNoDisponible(FuncionNoDisponibleException ex) {
+        return crearProblema(HttpStatus.NOT_IMPLEMENTED, "No disponible", ex.getMessage(), "no-implementado");
+    }
+
     @ExceptionHandler(CalculoInvalidoException.class)
     public ProblemDetail manejarCalculoInvalido(CalculoInvalidoException ex) {
         return crearProblema(HttpStatus.BAD_REQUEST, "Cálculo no válido", ex.getMessage(), "calculo-invalido");
