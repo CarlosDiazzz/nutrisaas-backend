@@ -9,6 +9,8 @@ import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import mx.nutrisaas.calculos.dominio.CalculadoraImc;
+import mx.nutrisaas.calculos.dominio.Imc;
 
 /** Medidas corporales de una consulta (relación 1:1 con llave primaria compartida). El IMC se calcula. */
 @Entity
@@ -61,7 +63,7 @@ public class Medicion {
     }
 
     public Imc imc() {
-        return Imc.calcular(pesoKg, tallaCm);
+        return CalculadoraImc.calcular(pesoKg, tallaCm);
     }
 
     public BigDecimal getPesoKg() {

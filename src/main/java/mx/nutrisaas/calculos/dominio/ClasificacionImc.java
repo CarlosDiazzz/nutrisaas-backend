@@ -1,15 +1,15 @@
-package mx.nutrisaas.consulta.domain;
+package mx.nutrisaas.calculos.dominio;
 
 import java.math.BigDecimal;
 
 /** Clasificación del IMC según la OMS para adultos. */
 public enum ClasificacionImc {
-    BAJO_PESO("Bajo peso"),
-    NORMAL("Normal"),
-    PREOBESIDAD("Preobesidad"),
-    OBESIDAD_I("Obesidad I"),
-    OBESIDAD_II("Obesidad II"),
-    OBESIDAD_III("Obesidad III");
+    BAJO_PESO("Bajo peso", "info"),
+    NORMAL("Normal", "ok"),
+    PREOBESIDAD("Preobesidad", "aviso"),
+    OBESIDAD_I("Obesidad I", "error"),
+    OBESIDAD_II("Obesidad II", "error"),
+    OBESIDAD_III("Obesidad III", "error");
 
     private static final BigDecimal LIMITE_NORMAL = new BigDecimal("18.5");
     private static final BigDecimal LIMITE_PREOBESIDAD = new BigDecimal("25.0");
@@ -18,13 +18,20 @@ public enum ClasificacionImc {
     private static final BigDecimal LIMITE_OBESIDAD_III = new BigDecimal("40.0");
 
     private final String etiqueta;
+    private final String variante;
 
-    ClasificacionImc(String etiqueta) {
+    ClasificacionImc(String etiqueta, String variante) {
         this.etiqueta = etiqueta;
+        this.variante = variante;
     }
 
     public String etiqueta() {
         return etiqueta;
+    }
+
+    /** Variante de la insignia del sistema de diseño: info, ok, aviso o error. */
+    public String variante() {
+        return variante;
     }
 
     /** Clasifica un IMC ya redondeado a un decimal (el valor que ve el nutriólogo). */

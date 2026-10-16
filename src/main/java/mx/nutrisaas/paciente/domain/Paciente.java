@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.Period;
+import mx.nutrisaas.calculos.dominio.CalculadoraEdad;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -97,7 +97,7 @@ public class Paciente {
 
     /** La edad no se guarda: se calcula con la fecha de nacimiento. */
     public int edadAl(LocalDate hoy) {
-        return Period.between(fechaNacimiento, hoy).getYears();
+        return CalculadoraEdad.aniosCumplidos(fechaNacimiento, hoy);
     }
 
     public String nombreCompleto() {
