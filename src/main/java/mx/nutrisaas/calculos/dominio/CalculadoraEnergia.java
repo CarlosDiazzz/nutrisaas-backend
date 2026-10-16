@@ -16,9 +16,14 @@ public final class CalculadoraEnergia {
      * @throws CalculoInvalidoException si el factor está fuera de 1.00–2.50
      */
     public static BigDecimal get(BigDecimal geb, BigDecimal factorActividad) {
+        validarFactor(factorActividad);
+        return geb.multiply(factorActividad);
+    }
+
+    /** @throws CalculoInvalidoException si el factor está fuera de 1.00–2.50 */
+    public static void validarFactor(BigDecimal factorActividad) {
         if (factorActividad.compareTo(FACTOR_MINIMO) < 0 || factorActividad.compareTo(FACTOR_MAXIMO) > 0) {
             throw new CalculoInvalidoException("El factor de actividad debe estar entre 1.00 y 2.50.");
         }
-        return geb.multiply(factorActividad);
     }
 }

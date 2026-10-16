@@ -1,0 +1,41 @@
+package mx.nutrisaas.planes.repository;
+
+import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import mx.nutrisaas.planes.domain.PlanAlimentacion;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface PlanRepository extends JpaRepository<PlanAlimentacion, Long> {
+
+    Optional<PlanAlimentacion> findByIdAndConsultorioId(Long id, Long consultorioId);
+
+    /** Planes del paciente, el que empieza más tarde primero; los borradores (sin fecha) van al final. */
+    @Query("""
+            select p from PlanAlimentacion p
+            where p.pacienteId = :pacienteId and p.consultorioId = :consultorioId
+            order by p.vigenteDesde desc nulls last, p.id desc""")
+    List<PlanAlimentacion> listarDelPaciente(
+            @Param("pacienteId") Long pacienteId, @Param("consultorioId") Long consultorioId);
+
+    /**
+     * Planes vigentes o programados del paciente que siguen rigiendo en {@code desde} o después, bloqueados con
+     * {@code SELECT … FOR UPDATE}: dos activaciones simultáneas no pueden cerrar el mismo plan a la vez.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select p from PlanAlimentacion p
+            where p.pacienteId = :pacienteId and p.consultorioId = :consultorioId and p.id <> :planId
+              and p.vigenteDesde is not null
+              and (p.vigenteHasta is null or p.vigenteHasta >= :desde)
+            order by p.vigenteDesde""")
+    List<PlanAlimentacion> bloquearQueRigenDesde(
+            @Param("pacienteId") Long pacienteId,
+            @Param("consultorioId") Long consultorioId,
+            @Param("planId") Long planId,
+            @Param("desde") LocalDate desde);
+}
