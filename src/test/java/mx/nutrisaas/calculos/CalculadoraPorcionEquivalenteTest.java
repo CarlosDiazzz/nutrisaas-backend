@@ -124,4 +124,48 @@ class CalculadoraPorcionEquivalenteTest {
         assertThat(resultado.desviacionEnergiaPct()).isNull();
         assertThat(resultado.seAlejaDelPromedio()).isFalse();
     }
+
+    @Test
+    void deberiaLeerCadaNutrienteDelAporte() {
+        AporteNutricional aporte = aporte("70", "2", "1", "15");
+
+        assertThat(aporte.de(NutrienteReferencia.ENERGIA)).isEqualByComparingTo("70");
+        assertThat(aporte.de(NutrienteReferencia.PROTEINA)).isEqualByComparingTo("2");
+        assertThat(aporte.de(NutrienteReferencia.LIPIDOS)).isEqualByComparingTo("1");
+        assertThat(aporte.de(NutrienteReferencia.HIDRATOS)).isEqualByComparingTo("15");
+        assertThat(NutrienteReferencia.PROTEINA.etiqueta()).isEqualTo("proteínas");
+    }
+
+    @Test
+    void noDeberiaSugerirSiElSubgrupoNoTieneElNutrienteDeReferencia() {
+        AporteNutricional subgrupoSinDato = new AporteNutricional(null, null, null, null);
+
+        assertThat(CalculadoraPorcionEquivalente.gramosPorEquivalente(
+                        subgrupoSinDato, aporte("52", "0.26", "0.17", "13.8"), NutrienteReferencia.HIDRATOS))
+                .isEmpty();
+    }
+
+    @Test
+    void noDeberiaCalcularDesviacionSiElSubgrupoNoTieneEnergia() {
+        AporteNutricional sinEnergia = aporte("0", "0", "0", "0");
+
+        ResultadoPorcion resultado =
+                CalculadoraPorcionEquivalente.evaluar(sinEnergia, aporte("52", "0.26", "0.17", "13.8"), new BigDecimal("100"));
+
+        assertThat(resultado.aporte().energiaKcal()).isEqualByComparingTo("52");
+        assertThat(resultado.desviacionEnergiaPct()).isNull();
+        assertThat(resultado.seAlejaDelPromedio()).isFalse();
+    }
+
+    @Test
+    void deberiaCompletarLaEnergiaAunqueSoloVengaUnMacronutriente() {
+        AporteNutricional soloHidratos = new AporteNutricional(null, null, null, new BigDecimal("10"));
+
+        // Los macronutrientes ausentes cuentan como 0 al aplicar 4/9/4.
+        assertThat(CalculadoraPorcionEquivalente.energiaPor100g(soloHidratos)).isEqualByComparingTo("40");
+        ResultadoPorcion resultado = CalculadoraPorcionEquivalente.evaluar(FRUTAS, soloHidratos, new BigDecimal("150"));
+        assertThat(resultado.aporte().proteinaG()).isNull();
+        assertThat(resultado.aporte().energiaKcal()).isEqualByComparingTo("60");
+        assertThat(resultado.seAlejaDelPromedio()).isFalse();
+    }
 }
