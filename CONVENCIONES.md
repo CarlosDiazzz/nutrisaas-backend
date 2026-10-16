@@ -163,7 +163,8 @@ El modelo está documentado en `nutrisaas-infra/docs/modelo-datos/` (3FN, multi-
 - **Datos derivados:** no se almacenan (edad, IMC, % de hidratos, vigencia). Se calculan al responder.
 - **Concurrencia:** las reglas de concurrencia (por ejemplo, el empalme de citas) se protegen con restricciones de la base de datos, no solo con validaciones del servicio. El servicio valida para dar un mensaje claro; la restricción cubre las carreras.
 - **Migraciones:** el esquema cambia solo con migraciones Flyway nuevas. **Nunca se edita una migración ya aplicada.**
-- **Errores de integridad:** el `GlobalExceptionHandler` traduce el SQLSTATE (23505 → 409, 23P01 → 409, 23503 → 409, 23514 → 400) sin exponer nombres de restricciones ni SQL.
+- **Errores de integridad:** el `GlobalExceptionHandler` traduce el SQLSTATE (23505 → 409, 23P01 → 409, 23503 → 409, 23514 → 400, 40P01 → 409, 40001 → 409) sin exponer nombres de restricciones ni SQL.
+- **Conflictos de concurrencia:** una operación que puede competir con otra por una restricción (como el empalme de citas o, después, activar un plan) se ejecuta con `ReintentoPorConflicto` **por fuera** de la transacción (`TransactionTemplate`): se repite hasta 3 veces ante un deadlock (40P01) o un fallo de serialización (40001), y si se agotan responde 409.
 
 ### Guía de mapeo JPA (resumen de la sección 8 del análisis)
 
