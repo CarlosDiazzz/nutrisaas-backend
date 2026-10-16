@@ -19,11 +19,13 @@ import mx.nutrisaas.consultorio.service.ConsultorioService;
 import mx.nutrisaas.nutriologo.service.NutriologoService;
 import mx.nutrisaas.paciente.domain.Paciente;
 import mx.nutrisaas.paciente.service.PacienteService;
+import mx.nutrisaas.shared.concurrencia.ReintentoPorConflicto;
 import mx.nutrisaas.shared.exception.ConflictoException;
 import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.exception.ReglaDeNegocioException;
 import mx.nutrisaas.shared.tenant.TenantContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -41,18 +43,24 @@ public class AgendaServiceImpl implements AgendaService {
     private final NutriologoService nutriologos;
     private final ConsultorioService consultorios;
     private final CitaMapper mapper;
+    private final TransactionTemplate transaccion;
+    private final ReintentoPorConflicto reintento;
 
     public AgendaServiceImpl(
             CitaRepository citas,
             PacienteService pacientes,
             NutriologoService nutriologos,
             ConsultorioService consultorios,
-            CitaMapper mapper) {
+            CitaMapper mapper,
+            TransactionTemplate transaccion,
+            ReintentoPorConflicto reintento) {
         this.citas = citas;
         this.pacientes = pacientes;
         this.nutriologos = nutriologos;
         this.consultorios = consultorios;
         this.mapper = mapper;
+        this.transaccion = transaccion;
+        this.reintento = reintento;
     }
 
     @Override
@@ -74,8 +82,13 @@ public class AgendaServiceImpl implements AgendaService {
     }
 
     @Override
-    @Transactional
     public CitaResponse crear(CitaRequest solicitud) {
+        // Dos citas simultáneas sobre la restricción de exclusión pueden provocar un deadlock en la base:
+        // se repite toda la operación, con una transacción nueva en cada intento.
+        return reintento.ejecutar(() -> transaccion.execute(estado -> crearEnTransaccion(solicitud)));
+    }
+
+    private CitaResponse crearEnTransaccion(CitaRequest solicitud) {
         Paciente paciente = pacientes.obtenerDelConsultorio(solicitud.pacienteId());
         if (!paciente.estaActivo()) {
             throw new ReglaDeNegocioException("El paciente está dado de baja; no se le pueden agendar citas.");
@@ -96,8 +109,11 @@ public class AgendaServiceImpl implements AgendaService {
     }
 
     @Override
-    @Transactional
     public CitaResponse reprogramar(Long id, CitaReprogramarRequest solicitud) {
+        return reintento.ejecutar(() -> transaccion.execute(estado -> reprogramarEnTransaccion(id, solicitud)));
+    }
+
+    private CitaResponse reprogramarEnTransaccion(Long id, CitaReprogramarRequest solicitud) {
         Cita cita = obtenerDelConsultorio(id);
         validarHorario(solicitud.inicio(), solicitud.fin());
         validarSinEmpalme(cita.getNutriologoId(), solicitud.inicio(), solicitud.fin(), cita.getId());

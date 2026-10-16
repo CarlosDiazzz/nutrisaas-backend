@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -43,6 +44,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String SQLSTATE_EMPALME = "23P01";
     private static final String SQLSTATE_LLAVE_FORANEA = "23503";
     private static final String SQLSTATE_CHECK = "23514";
+    private static final String SQLSTATE_DEADLOCK = "40P01";
+    private static final String SQLSTATE_FALLO_DE_SERIALIZACION = "40001";
+    private static final String MENSAJE_CONFLICTO_SIMULTANEO =
+            "No se pudo completar la operación por un conflicto simultáneo; intenta de nuevo.";
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -127,15 +132,51 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     "Algún dato no cumple las reglas de validación.",
                     "datos-invalidos");
         }
+        if (SQLSTATE_DEADLOCK.equals(sqlState) || SQLSTATE_FALLO_DE_SERIALIZACION.equals(sqlState)) {
+            return conflictoSimultaneo();
+        }
         return manejarErrorInesperado(ex);
+    }
+
+    /** Un bloqueo cancelado por la base que no se resolvió con los reintentos del servicio. */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ProblemDetail manejarFalloDeConcurrencia(ConcurrencyFailureException ex) {
+        log.warn("Conflicto de concurrencia no resuelto. Causas: {}", describirCausas(ex));
+        return conflictoSimultaneo();
+    }
+
+    private static ProblemDetail conflictoSimultaneo() {
+        return crearProblema(
+                HttpStatus.CONFLICT, "Conflicto simultáneo", MENSAJE_CONFLICTO_SIMULTANEO, "conflicto-simultaneo");
     }
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail manejarErrorInesperado(Exception ex) {
         // La traza queda solo en el log del servidor; el cliente recibe un mensaje genérico.
-        log.error("Error inesperado al procesar la petición", ex);
+        log.error("Error inesperado al procesar la petición. Causas: {}", describirCausas(ex), ex);
         return crearProblema(
                 HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", MENSAJE_ERROR_INESPERADO, "error-interno");
+    }
+
+    /**
+     * Cadena de causas con la clase de cada excepción y el SQLSTATE si lo hay. No incluye los mensajes:
+     * los de PostgreSQL pueden traer valores del renglón (datos personales).
+     */
+    static String describirCausas(Throwable error) {
+        StringBuilder cadena = new StringBuilder();
+        for (Throwable actual = error; actual != null; actual = actual.getCause()) {
+            if (cadena.length() > 0) {
+                cadena.append(" <- ");
+            }
+            cadena.append(actual.getClass().getSimpleName());
+            if (actual instanceof SQLException sql && sql.getSQLState() != null) {
+                cadena.append("[SQLSTATE ").append(sql.getSQLState()).append(']');
+            }
+            if (actual.getCause() == actual) {
+                break;
+            }
+        }
+        return cadena.toString();
     }
 
     private static String nombreDelCampo(Path ruta) {

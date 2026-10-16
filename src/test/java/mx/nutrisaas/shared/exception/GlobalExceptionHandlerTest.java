@@ -129,6 +129,23 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void deberiaResponder409CuandoLaBaseCancelaPorDeadlockOFalloDeSerializacion() throws Exception {
+        for (String sqlState : new String[] {"40P01", "40001"}) {
+            mockMvc.perform(get("/prueba/bd/" + sqlState))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail")
+                            .value("No se pudo completar la operación por un conflicto simultáneo; intenta de nuevo."));
+        }
+    }
+
+    @Test
+    void deberiaResponder409CuandoUnBloqueoCanceladoLlegaSinTraducirse() throws Exception {
+        mockMvc.perform(get("/prueba/bloqueo"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("conflicto simultáneo")));
+    }
+
+    @Test
     void deberiaResponder500CuandoElSqlStateDeIntegridadNoEstaMapeado() throws Exception {
         mockMvc.perform(get("/prueba/bd/23502"))
                 .andExpect(status().isInternalServerError())
@@ -167,6 +184,11 @@ class GlobalExceptionHandlerTest {
         void integridad(@PathVariable String sqlState) {
             SQLException causa = new SQLException("duplicate key violates unique constraint \"citas_sin_empalme\"; Key (email)=(valor-personal-secreto)", sqlState);
             throw new DataIntegrityViolationException("no se pudo ejecutar", causa);
+        }
+
+        @GetMapping("/prueba/bloqueo")
+        void bloqueo() {
+            throw new org.springframework.dao.CannotAcquireLockException("deadlock");
         }
 
         @GetMapping("/prueba/error")
