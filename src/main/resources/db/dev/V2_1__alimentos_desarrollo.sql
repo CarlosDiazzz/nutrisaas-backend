@@ -6,29 +6,29 @@ SELECT s.id, v.nombre, v.cantidad, u.id, v.bruto, v.neto
 FROM (VALUES
   -- Verduras
   ('Verduras', 'Jitomate',                          1.00, 'pieza',  130.0, 120.0),
-  ('Verduras', 'Brócoli cocido',                    0.50, 'taza',    75.0,  75.0),
+  ('Verduras', 'Brócoli cocido',                    0.50, 'taza',    92.0,  92.0),
   ('Verduras', 'Zanahoria cruda picada',            0.50, 'taza',    60.0,  55.0),
   ('Verduras', 'Lechuga',                           2.00, 'taza',    70.0,  70.0),
   -- Frutas
-  ('Frutas', 'Manzana',                             1.00, 'pieza',  140.0, 120.0),
+  ('Frutas', 'Manzana',                             1.00, 'pieza',  140.0, 106.0),
   ('Frutas', 'Papaya picada',                       1.00, 'taza',   150.0, 140.0),
   ('Frutas', 'Plátano',                             0.50, 'pieza',   70.0,  45.0),
   ('Frutas', 'Naranja',                             2.00, 'pieza',  250.0, 170.0),
   -- Cereales sin grasa
   ('Cereales sin grasa', 'Tortilla de maíz',        1.00, 'pieza',   30.0,  30.0),
   ('Cereales sin grasa', 'Bolillo sin migajón',     0.50, 'pieza',   25.0,  25.0),
-  ('Cereales sin grasa', 'Avena en hojuelas',       0.33, 'taza',    25.0,  25.0),
+  ('Cereales sin grasa', 'Avena en hojuelas',       0.33, 'taza',    20.0,  20.0),
   ('Cereales sin grasa', 'Arroz cocido',            0.50, 'taza',    95.0,  95.0),
   ('Cereales sin grasa', 'Pan de caja integral',    1.00, 'rebanada', 30.0, 30.0),
   -- Cereales con grasa
   ('Cereales con grasa', 'Tortilla de harina',      1.00, 'pieza',   35.0,  35.0),
   ('Cereales con grasa', 'Galletas saladas',        4.00, 'pieza',   25.0,  25.0),
   -- Leguminosas
-  ('Leguminosas', 'Frijoles cocidos',               0.50, 'taza',    90.0,  90.0),
+  ('Leguminosas', 'Frijoles cocidos',               0.50, 'taza',    86.0,  86.0),
   ('Leguminosas', 'Lentejas cocidas',               0.50, 'taza',    90.0,  90.0),
   ('Leguminosas', 'Garbanzo cocido',                0.50, 'taza',    85.0,  85.0),
   -- Origen animal
-  ('Muy bajo aporte de grasa', 'Pechuga de pollo sin piel', 40.00, 'gramo', 50.0, 40.0),
+  ('Muy bajo aporte de grasa', 'Pechuga de pollo sin piel', 30.00, 'gramo', 40.0, 30.0),
   ('Muy bajo aporte de grasa', 'Atún en agua',      0.33, 'taza',    35.0,  30.0),
   ('Muy bajo aporte de grasa', 'Clara de huevo',    2.00, 'pieza',   66.0,  66.0),
   ('Bajo aporte de grasa', 'Queso panela',          40.00, 'gramo',  40.0,  40.0),
