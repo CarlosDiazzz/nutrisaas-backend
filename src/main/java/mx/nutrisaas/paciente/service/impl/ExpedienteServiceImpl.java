@@ -1,9 +1,11 @@
 package mx.nutrisaas.paciente.service.impl;
 
+import java.util.Optional;
 import mx.nutrisaas.paciente.domain.Expediente;
 import mx.nutrisaas.paciente.domain.NivelActividad;
 import mx.nutrisaas.paciente.dto.ExpedienteRequest;
 import mx.nutrisaas.paciente.dto.ExpedienteResponse;
+import mx.nutrisaas.paciente.dto.NivelActividadResponse;
 import mx.nutrisaas.paciente.mapper.PacienteMapper;
 import mx.nutrisaas.paciente.repository.ExpedienteRepository;
 import mx.nutrisaas.paciente.repository.NivelActividadRepository;
@@ -52,6 +54,13 @@ public class ExpedienteServiceImpl implements ExpedienteService {
                 "EXPEDIENTE",
                 pacienteId);
         return aResponse(expediente);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<NivelActividadResponse> nivelActividad(Long pacienteId) {
+        String codigo = buscar(pacienteId).getNivelActividad();
+        return codigo == null ? Optional.empty() : niveles.findById(codigo).map(mapper::aResponse);
     }
 
     @Override

@@ -7,6 +7,7 @@ import mx.nutrisaas.consulta.domain.Consulta;
 import mx.nutrisaas.consulta.domain.Medicion;
 import mx.nutrisaas.consulta.dto.ConsultaRequest;
 import mx.nutrisaas.consulta.dto.ConsultaResponse;
+import mx.nutrisaas.consulta.dto.MedicionParaCalculo;
 import mx.nutrisaas.consulta.mapper.ConsultaMapper;
 import mx.nutrisaas.consulta.repository.ConsultaRepository;
 import mx.nutrisaas.consulta.service.ConsultaService;
@@ -16,6 +17,7 @@ import mx.nutrisaas.shared.bitacora.AccionBitacora;
 import mx.nutrisaas.shared.bitacora.BitacoraService;
 import mx.nutrisaas.shared.bitacora.ResultadoBitacora;
 import mx.nutrisaas.shared.dto.PaginaResponse;
+import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.exception.ReglaDeNegocioException;
 import mx.nutrisaas.shared.tenant.TenantContext;
 import org.springframework.data.domain.PageRequest;
@@ -54,6 +56,22 @@ public class ConsultaServiceImpl implements ConsultaService {
         var resultado = consultas.findByPacienteIdAndConsultorioIdOrderByFechaDesc(
                 pacienteId, TenantContext.consultorioIdActual(), PageRequest.of(pagina, tamano));
         return PaginaResponse.de(resultado, mapper::aResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MedicionParaCalculo medicionParaCalculo(Long pacienteId, Long consultaId) {
+        pacientes.obtenerDelConsultorio(pacienteId);
+        Long consultorioId = TenantContext.consultorioIdActual();
+        Consulta consulta = consultaId == null
+                ? consultas
+                        .findFirstByPacienteIdAndConsultorioIdOrderByFechaDesc(pacienteId, consultorioId)
+                        .orElseThrow(() -> new ReglaDeNegocioException("El paciente no tiene mediciones registradas."))
+                : consultas
+                        .findByIdAndPacienteIdAndConsultorioId(consultaId, pacienteId, consultorioId)
+                        .orElseThrow(() -> new RecursoNoEncontradoException("Consulta no encontrada."));
+        Medicion medicion = consulta.getMedicion();
+        return new MedicionParaCalculo(consulta.getId(), consulta.getFecha(), medicion.getPesoKg(), medicion.getTallaCm());
     }
 
     @Override
