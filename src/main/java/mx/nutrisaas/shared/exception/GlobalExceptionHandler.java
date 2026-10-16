@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import mx.nutrisaas.calculos.dominio.CalculoInvalidoException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -84,6 +85,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(NoAutenticadoException.class)
     public ProblemDetail manejarNoAutenticado(NoAutenticadoException ex) {
         return crearProblema(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), "no-autenticado");
+    }
+
+    @ExceptionHandler(CalculoInvalidoException.class)
+    public ProblemDetail manejarCalculoInvalido(CalculoInvalidoException ex) {
+        return crearProblema(HttpStatus.BAD_REQUEST, "Cálculo no válido", ex.getMessage(), "calculo-invalido");
     }
 
     @ExceptionHandler(ServicioExternoNoDisponibleException.class)

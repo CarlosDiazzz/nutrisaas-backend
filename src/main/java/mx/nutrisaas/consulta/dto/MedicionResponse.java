@@ -2,7 +2,7 @@ package mx.nutrisaas.consulta.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
-import mx.nutrisaas.consulta.domain.ClasificacionImc;
+import mx.nutrisaas.calculos.dominio.ClasificacionImc;
 
 @Schema(description = "Medición de una consulta con el IMC calculado")
 public record MedicionResponse(

@@ -1,7 +1,7 @@
 package mx.nutrisaas.consulta.mapper;
 
 import mx.nutrisaas.consulta.domain.Consulta;
-import mx.nutrisaas.consulta.domain.Imc;
+import mx.nutrisaas.calculos.dominio.Imc;
 import mx.nutrisaas.consulta.domain.Medicion;
 import mx.nutrisaas.consulta.dto.ConsultaResponse;
 import mx.nutrisaas.consulta.dto.MedicionResponse;
