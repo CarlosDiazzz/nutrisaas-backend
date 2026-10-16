@@ -16,6 +16,10 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
+  cache:
+    caffeine:
+      # Las búsquedas externas se cachean 24 horas; los catálogos locales no cambian en tiempo de ejecución.
+      spec: maximumSize=2000,expireAfterWrite=24h
   jpa:
     open-in-view: false
     hibernate:
@@ -39,6 +43,24 @@ nutrisaas:
     minutos-de-bloqueo: 15
   correo:
     remitente: ${MAIL_REMITENTE:no-responder@nutrisaas.mx}
+  externo:
+    # Fuentes abiertas de alimentos. La copia que se importa vive en la base propia: los planes nunca dependen de ellas.
+    usda:
+      url: https://api.nal.usda.gov/fdc/v1
+      # Llave gratuita de data.gov (https://fdc.nal.usda.gov/api-key-signup). Sin ella la fuente aparece "no configurada".
+      api-key: ${FDC_API_KEY:}
+      tiempo-maximo-ms: 5000
+      # El límite oficial es de 1,000 peticiones por hora por IP; se deja un margen.
+      limite-por-hora: 900
+      tipos-de-datos: Foundation,SR Legacy
+      tamano-de-pagina: 20
+    open-food-facts:
+      url: https://world.openfoodfacts.org
+      # Open Food Facts exige un User-Agent con un contacto: NutriSaaS/0.2 (contacto).
+      contacto: ${OFF_CONTACTO:}
+      tiempo-maximo-ms: 5000
+      # Límite oficial: 15 consultas de producto por minuto por IP.
+      limite-por-minuto: 12
   recordatorios:
     # La tarea se ejecuta al inicio de cada hora y avisa de las citas de las próximas 24 horas.
     activado: true

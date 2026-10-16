@@ -22,12 +22,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1V2YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1V2V2_2YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2");
     }
 
     @Test
@@ -83,6 +83,106 @@ class MigracionesIntegrationTest {
                 .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("23P01"));
         // Un plan que empieza al día siguiente sí es válido: no se traslapa.
         jdbc.update(insertarPlan, consultorioId, pacienteId, usuarioId, "2030-02-01", null);
+    }
+
+    @Test
+    void losAlimentosDeDesarrolloDeberianCumplirLasReglasDeV2_2() {
+        // Los de V2_1 existían antes de V2_2: quedan como SMAE y globales (el contenedor lo comparten otras pruebas).
+        Integer incumplen = jdbc.queryForObject(
+                "SELECT count(*) FROM alimentos WHERE nombre IN ('Tortilla de maíz', 'Manzana', 'Huevo entero', 'Aceite vegetal') "
+                        + "AND (fuente <> 'SMAE' OR consultorio_id IS NOT NULL)",
+                Integer.class);
+        Integer presentes = jdbc.queryForObject(
+                "SELECT count(*) FROM alimentos WHERE nombre IN ('Tortilla de maíz', 'Manzana', 'Huevo entero', 'Aceite vegetal')",
+                Integer.class);
+
+        assertThat(presentes).isEqualTo(4);
+        assertThat(incumplen).isZero();
+    }
+
+    private long crearConsultorio(String nombre) {
+        return jdbc.queryForObject("INSERT INTO consultorios (nombre) VALUES (?) RETURNING id", Long.class, nombre);
+    }
+
+    private void insertarAlimento(Long consultorioId, String fuente, String fuenteId, String nombre) {
+        jdbc.update(
+                "INSERT INTO alimentos (subgrupo_id, nombre, cantidad, unidad_id, consultorio_id, fuente, fuente_id) "
+                        + "SELECT s.id, ?, 1, u.id, ?, ?, ? FROM subgrupos_alimento s, unidades_medida u "
+                        + "WHERE s.nombre = 'Frutas' AND u.nombre = 'pieza'",
+                nombre, consultorioId, fuente, fuenteId);
+    }
+
+    private static String sqlState(Throwable error) {
+        return ((SQLException) ((DataIntegrityViolationException) error).getRootCause()).getSQLState();
+    }
+
+    @Test
+    void soloElSmaePuedeSerGlobalYTodoLoDemasDebePertenecerAUnConsultorio() {
+        long consultorio = crearConsultorio("Consultorio de reglas 1");
+
+        assertThatThrownBy(() -> insertarAlimento(null, "PROPIO", null, "Propio sin consultorio"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        assertThatThrownBy(() -> insertarAlimento(consultorio, "SMAE", null, "SMAE de un consultorio"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        insertarAlimento(consultorio, "PROPIO", null, "Propio válido");
+    }
+
+    @Test
+    void unAlimentoImportadoDebeTraerSuIdentificadorExterno() {
+        long consultorio = crearConsultorio("Consultorio de reglas 2");
+
+        assertThatThrownBy(() -> insertarAlimento(consultorio, "USDA_FDC", null, "USDA sin id"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        insertarAlimento(consultorio, "USDA_FDC", "1750339", "USDA con id");
+    }
+
+    @Test
+    void elNombreEsUnicoPorSubgrupoYAmbitoPeroSePuedeRepetirEnOtroConsultorio() {
+        long a = crearConsultorio("Consultorio de nombres A");
+        long b = crearConsultorio("Consultorio de nombres B");
+        insertarAlimento(a, "PROPIO", null, "Guayaba");
+
+        assertThatThrownBy(() -> insertarAlimento(a, "PROPIO", null, "Guayaba"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+        insertarAlimento(b, "PROPIO", null, "Guayaba");
+        // Un alimento global con el mismo nombre tampoco se puede duplicar (NULLS NOT DISTINCT).
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO alimentos (subgrupo_id, nombre, cantidad, unidad_id) "
+                                + "SELECT s.id, 'Manzana', 1, u.id FROM subgrupos_alimento s, unidades_medida u "
+                                + "WHERE s.nombre = 'Frutas' AND u.nombre = 'pieza'"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+    }
+
+    @Test
+    void unConsultorioNoPuedeImportarDosVecesElMismoAlimentoExterno() {
+        long a = crearConsultorio("Consultorio de importación A");
+        long b = crearConsultorio("Consultorio de importación B");
+        insertarAlimento(a, "USDA_FDC", "169910", "Manzana importada");
+
+        assertThatThrownBy(() -> insertarAlimento(a, "USDA_FDC", "169910", "Manzana importada otra vez"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+        insertarAlimento(b, "USDA_FDC", "169910", "Manzana importada");
+        // Un alimento del SMAE y otro de otra fuente con el mismo id externo no chocan.
+        insertarAlimento(a, "OPEN_FOOD_FACTS", "169910", "Producto con el mismo número");
+    }
+
+    @Test
+    void losNutrientesPor100gNoPuedenSerNegativos() {
+        long consultorio = crearConsultorio("Consultorio de nutrientes");
+
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO alimentos (subgrupo_id, nombre, cantidad, unidad_id, consultorio_id, fuente, energia_kcal_100g) "
+                                + "SELECT s.id, 'Negativo', 1, u.id, ?, 'PROPIO', -1 FROM subgrupos_alimento s, unidades_medida u "
+                                + "WHERE s.nombre = 'Frutas' AND u.nombre = 'pieza'",
+                        consultorio))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
     }
 
     private int contar(String tabla) {

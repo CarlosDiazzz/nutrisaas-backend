@@ -6,6 +6,7 @@ import java.util.List;
 import mx.nutrisaas.catalogo.domain.Alimento;
 import mx.nutrisaas.catalogo.repository.AlimentoRepository;
 import mx.nutrisaas.support.ContenedorPostgresConfig;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -33,10 +34,36 @@ class AlimentoRepositoryTest {
         this.jdbc = jdbc;
     }
 
+    private long consultorioA;
+    private long consultorioB;
+
+    @BeforeEach
+    void crearConsultorios() {
+        consultorioA = crearConsultorio("Consultorio A del catálogo");
+        consultorioB = crearConsultorio("Consultorio B del catálogo");
+    }
+
+    private long crearConsultorio(String nombre) {
+        return jdbc.queryForObject("INSERT INTO consultorios (nombre) VALUES (?) RETURNING id", Long.class, nombre);
+    }
+
+    private void insertarAlimentoPropio(long consultorioId, String nombre, String subgrupo, String fuente, String fuenteId) {
+        jdbc.update(
+                "INSERT INTO alimentos (subgrupo_id, nombre, cantidad, unidad_id, consultorio_id, fuente, fuente_id) "
+                        + "SELECT s.id, ?, 1, u.id, ?, ?, ? FROM subgrupos_alimento s, unidades_medida u "
+                        + "WHERE s.nombre = ? AND u.nombre = 'pieza'",
+                nombre, consultorioId, fuente, fuenteId, subgrupo);
+    }
+
     private List<String> nombres(String texto, long grupoId, long subgrupoId, int tamano) {
+        return nombres(texto, grupoId, subgrupoId, consultorioA, AlimentoRepository.TODAS_LAS_FUENTES, tamano);
+    }
+
+    private List<String> nombres(String texto, long grupoId, long subgrupoId, long consultorioId, String fuente, int tamano) {
         String limpio = texto.toLowerCase();
         return repositorio
-                .buscar(limpio.replace("%", "\\%").replace("_", "\\_"), limpio, grupoId, subgrupoId, PageRequest.of(0, tamano))
+                .buscar(limpio.replace("%", "\\%").replace("_", "\\_"), limpio, grupoId, subgrupoId, consultorioId, fuente,
+                        PageRequest.of(0, tamano))
                 .map(Alimento::getNombre)
                 .getContent();
     }
@@ -111,8 +138,8 @@ class AlimentoRepositoryTest {
 
     @Test
     void deberiaPaginarYContarElTotal() {
-        var primera = repositorio.buscar("", "", TODOS, TODOS, PageRequest.of(0, 10));
-        var segunda = repositorio.buscar("", "", TODOS, TODOS, PageRequest.of(1, 10));
+        var primera = repositorio.buscar("", "", TODOS, TODOS, consultorioA, "", PageRequest.of(0, 10));
+        var segunda = repositorio.buscar("", "", TODOS, TODOS, consultorioA, "", PageRequest.of(1, 10));
 
         assertThat(primera.getContent()).hasSize(10);
         assertThat(primera.getTotalElements()).isGreaterThanOrEqualTo(30);
@@ -129,5 +156,54 @@ class AlimentoRepositoryTest {
                 String.class);
 
         assertThat(String.join("\n", plan)).contains("ix_alimentos_nombre_trgm");
+    }
+
+    @Test
+    void deberiaMostrarLosAlimentosGlobalesMasLosDelConsultorioSolicitante() {
+        insertarAlimentoPropio(consultorioA, "Tamal oaxaqueño", "Cereales con grasa", "PROPIO", null);
+        insertarAlimentoPropio(consultorioB, "Tlayuda", "Cereales con grasa", "PROPIO", null);
+
+        List<String> deA = nombres("", TODOS, TODOS, 100);
+        List<String> deB = nombres("", TODOS, TODOS, consultorioB, AlimentoRepository.TODAS_LAS_FUENTES, 100);
+
+        assertThat(deA).contains("Tamal oaxaqueño", "Tortilla de maíz").doesNotContain("Tlayuda");
+        assertThat(deB).contains("Tlayuda", "Tortilla de maíz").doesNotContain("Tamal oaxaqueño");
+    }
+
+    @Test
+    void noDeberiaEncontrarPorBusquedaLosAlimentosDeOtroConsultorio() {
+        insertarAlimentoPropio(consultorioB, "Chapulines con limón", "Muy bajo aporte de grasa", "PROPIO", null);
+
+        assertThat(nombres("chapulines", TODOS, TODOS, 20)).isEmpty();
+        assertThat(nombres("chapulines", TODOS, TODOS, consultorioB, "", 20)).containsExactly("Chapulines con limón");
+    }
+
+    @Test
+    void deberiaFiltrarPorFuente() {
+        insertarAlimentoPropio(consultorioA, "Manzana Fuji", "Frutas", "USDA_FDC", "1750339");
+        insertarAlimentoPropio(consultorioA, "Pera criolla", "Frutas", "PROPIO", null);
+
+        assertThat(nombres("", TODOS, TODOS, consultorioA, "USDA_FDC", 100)).containsExactly("Manzana Fuji");
+        assertThat(nombres("", TODOS, TODOS, consultorioA, "PROPIO", 100)).containsExactly("Pera criolla");
+        assertThat(nombres("", TODOS, TODOS, consultorioA, "SMAE", 100)).contains("Manzana").doesNotContain("Manzana Fuji", "Pera criolla");
+    }
+
+    @Test
+    void noDeberiaDevolverLosAlimentosInactivosDelConsultorio() {
+        insertarAlimentoPropio(consultorioA, "Elote asado", "Cereales sin grasa", "PROPIO", null);
+        jdbc.update("UPDATE alimentos SET activo = false WHERE nombre = 'Elote asado'");
+
+        assertThat(nombres("elote", TODOS, TODOS, 20)).isEmpty();
+    }
+
+    @Test
+    void buscarAccesibleDeberiaDevolverGlobalesYPropiosPeroNoLosDeOtroConsultorio() {
+        insertarAlimentoPropio(consultorioB, "Mole poblano", "Alto aporte de grasa", "PROPIO", null);
+        Long idDeB = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Mole poblano'", Long.class);
+        Long idGlobal = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Manzana'", Long.class);
+
+        assertThat(repositorio.buscarAccesible(idGlobal, consultorioA)).isPresent();
+        assertThat(repositorio.buscarAccesible(idDeB, consultorioB)).isPresent();
+        assertThat(repositorio.buscarAccesible(idDeB, consultorioA)).isEmpty();
     }
 }
