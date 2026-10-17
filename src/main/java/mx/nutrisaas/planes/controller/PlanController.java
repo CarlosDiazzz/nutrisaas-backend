@@ -12,7 +12,11 @@ import mx.nutrisaas.planes.dto.PlanCrearRequest;
 import mx.nutrisaas.planes.dto.PlanRequerimientoRequest;
 import mx.nutrisaas.planes.dto.PlanResponse;
 import mx.nutrisaas.planes.dto.PlanResumenResponse;
+import mx.nutrisaas.planes.service.PlanPdfService;
 import mx.nutrisaas.planes.service.PlanService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,9 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PlanController {
 
     private final PlanService servicio;
+    private final PlanPdfService pdf;
 
-    public PlanController(PlanService servicio) {
+    public PlanController(PlanService servicio, PlanPdfService pdf) {
         this.servicio = servicio;
+        this.pdf = pdf;
     }
 
     @GetMapping("/api/pacientes/{pacienteId}/planes")
@@ -83,5 +89,21 @@ public class PlanController {
                     + "activo, si otro plan empieza ese día o después, o si dos activaciones compiten.")
     public PlanResponse activar(@PathVariable Long id, @Valid @RequestBody ActivarPlanRequest solicitud) {
         return servicio.activar(id, solicitud.desde());
+    }
+
+    @GetMapping(value = "/api/planes/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @Operation(
+            summary = "Descarga el plan en PDF",
+            description = "Tamaño carta: consultorio, nutriólogo y cédula, paciente, energía, equivalentes por tiempo y menú "
+                    + "de los días con alimentos. Responde `Content-Disposition: attachment; filename=\"plan-<apellido>-<aaaa-mm-dd>.pdf\"`. "
+                    + "Un plan de otro consultorio responde 404; la descarga queda en la bitácora.")
+    public ResponseEntity<byte[]> descargarPdf(@PathVariable Long id) {
+        PlanPdfService.Descarga descarga = pdf.generar(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(descarga.nombreArchivo()).build().toString())
+                // Datos de salud: el navegador y los intermediarios no deben guardar copia.
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(descarga.contenido());
     }
 }

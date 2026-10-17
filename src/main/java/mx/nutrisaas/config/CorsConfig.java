@@ -28,6 +28,8 @@ public class CorsConfig {
         configuracion.setAllowedOrigins(origenesPermitidos);
         configuracion.setAllowedMethods(METODOS_PERMITIDOS);
         configuracion.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // El navegador solo puede leer el nombre del PDF descargado si el encabezado está expuesto.
+        configuracion.setExposedHeaders(List.of("Content-Disposition"));
         // El navegador envía la cookie de renovación solo si el origen permite credenciales.
         configuracion.setAllowCredentials(true);
         configuracion.setMaxAge(SEGUNDOS_CACHE_PREFLIGHT);

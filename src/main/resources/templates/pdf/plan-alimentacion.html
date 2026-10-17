@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <title>Plan de alimentación</title>
+  <style type="text/css">
+    @page {
+      size: letter;
+      margin: 2cm;
+      @bottom-right { content: "Página " counter(page) " de " counter(pages); font-family: 'Inter'; font-size: 9px; color: #6b7280; }
+    }
+    body { font-family: 'Inter', sans-serif; font-size: 11px; color: #1f2933; margin: 0; }
+    table { border-collapse: collapse; }
+    .encabezado { width: 100%; border-bottom: 2px solid #2e7d5b; padding-bottom: 6px; margin-bottom: 12px; }
+    .encabezado td { vertical-align: bottom; padding: 0 0 6px 0; }
+    .consultorio { font-size: 18px; font-weight: 700; color: #2e7d5b; }
+    .suave { color: #6b7280; }
+    .derecha { text-align: right; }
+    .datos { width: 100%; margin-bottom: 10px; }
+    .datos td { padding: 2px 0; font-size: 11px; }
+    .equivalentes { width: 100%; margin-bottom: 14px; }
+    .equivalentes th, .equivalentes td { border: 1px solid #dde3df; padding: 4px 6px; text-align: center; font-size: 10px; }
+    .equivalentes th { background-color: #f6f8f7; font-weight: 700; }
+    .equivalentes td.subgrupo, .equivalentes th.subgrupo { text-align: left; }
+    .equivalentes td.total { font-weight: 700; }
+    h2 { font-size: 12px; font-weight: 700; margin: 12px 0 4px 0; }
+    p.dia { margin: 2px 0; line-height: 1.45; }
+    .nota { font-size: 9px; color: #6b7280; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <table class="encabezado">
+    <tr>
+      <td>
+        <div class="consultorio" th:text="${m.consultorio}">Consultorio</div>
+        <div class="suave">
+          <span th:text="${m.nutriologo}">Nutriólogo</span><span th:if="${m.cedula != null}"> · Céd. prof. <span th:text="${m.cedula}">0000</span></span>
+        </div>
+      </td>
+      <td class="derecha">
+        <div><b>Plan de alimentación</b></div>
+        <div class="suave" th:text="${m.fecha}">16 de febrero de 2027</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="datos">
+    <tr>
+      <td><b th:text="${m.paciente != null ? 'Paciente:' : 'Plantilla:'}">Paciente:</b> <span th:text="${m.paciente != null ? m.paciente : m.nombrePlan}">Nombre</span></td>
+      <td class="derecha"><b>Energía:</b> <span th:text="${m.energia}">1,600 kcal</span></td>
+    </tr>
+    <tr th:if="${m.paciente != null}">
+      <td colspan="2" class="suave">Plan: <span th:text="${m.nombrePlan}">Plan</span></td>
+    </tr>
+  </table>
+
+  <table class="equivalentes">
+    <thead>
+      <tr>
+        <th class="subgrupo">Equivalentes</th>
+        <th th:each="tiempo : ${m.tiempos}" th:text="${tiempo}">Tiempo</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="fila : ${m.filas}">
+        <td class="subgrupo" th:text="${fila.subgrupo}">Verduras</td>
+        <td th:each="celda : ${fila.celdas}" th:text="${celda}">1</td>
+        <td class="total" th:text="${fila.total}">4</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div th:each="dia : ${m.dias}">
+    <h2 th:text="${'Menú del ' + dia.nombre}">Menú del lunes</h2>
+    <p class="dia" th:each="tiempo : ${dia.tiempos}"><b><span th:text="${tiempo.nombre}">Desayuno</span>:</b> <span th:text="${tiempo.alimentos}">alimentos</span></p>
+  </div>
+
+  <p class="nota" th:text="${m.notaIntercambio}">Los alimentos de un mismo grupo pueden intercambiarse respetando el número de equivalentes.</p>
+</body>
+</html>
