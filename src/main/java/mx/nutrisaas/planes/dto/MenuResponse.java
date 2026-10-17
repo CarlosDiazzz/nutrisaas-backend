@@ -18,6 +18,8 @@ public record MenuResponse(List<Tiempo> tiempos) {
             @Schema(example = "Tortilla de maíz") String nombre,
             @Schema(example = "2") BigDecimal equivalentes,
             @Schema(description = "Cantidad × equivalentes con su unidad", example = "2 piezas") String porcion,
+            @Schema(description = "Cantidad de un equivalente (para recalcular la porción en el cliente)", example = "1.00") BigDecimal cantidadPorEquivalente,
+            @Schema(example = "pieza") String unidad,
             Short subgrupoId,
             @Schema(description = "false si el alimento fue desactivado después de agregarse") boolean activo,
             @Schema(description = "Aviso orientativo; revisa la etiqueta del alimento") List<AvisoAlergia> avisos) {}

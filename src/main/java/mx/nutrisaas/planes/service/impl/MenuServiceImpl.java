@@ -211,6 +211,8 @@ public class MenuServiceImpl implements MenuService {
                 alimento.nombre(),
                 fila.getEquivalentes(),
                 FormatoPorcion.formatear(alimento.cantidad(), fila.getEquivalentes(), alimento.unidad().nombre()),
+                alimento.cantidad(),
+                alimento.unidad().nombre(),
                 alimento.subgrupo().id(),
                 alimento.activo(),
                 avisos);
