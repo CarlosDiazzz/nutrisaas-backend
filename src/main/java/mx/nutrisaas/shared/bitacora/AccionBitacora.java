@@ -12,6 +12,7 @@ public enum AccionBitacora {
     CREAR_PLAN,
     EDITAR_PLAN,
     ACTIVAR_PLAN,
+    ELIMINAR_PLAN,
     DESCARGAR_PLAN_PDF,
     ACCESO_DENEGADO
 }

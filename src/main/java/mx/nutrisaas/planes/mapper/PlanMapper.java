@@ -13,17 +13,18 @@ public class PlanMapper {
 
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
 
-    public PlanResponse aResponse(PlanAlimentacion plan, LocalDate hoy) {
+    public PlanResponse aResponse(PlanAlimentacion plan, LocalDate hoy, Long usuarioId) {
         EstadoPlan estado = plan.estado(hoy);
         return new PlanResponse(
                 plan.getId(),
                 plan.getPacienteId(),
                 plan.getConsultaId(),
+                plan.getNutriologoId(),
                 plan.getNombre(),
                 estado,
                 estado.etiqueta(),
                 estado.variante(),
-                plan.esEditable(),
+                plan.esEditable() && plan.puedeModificarla(usuarioId),
                 plan.getFormulaGeb(),
                 plan.getFactorActividad(),
                 plan.getKcalObjetivo(),

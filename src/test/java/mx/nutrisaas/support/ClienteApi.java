@@ -91,6 +91,22 @@ public class ClienteApi {
     }
 
     /** Agenda una cita y devuelve su id (falla si el servidor no responde 201). */
+    /**
+     * Agrega un nutriólogo más al consultorio con la misma contraseña del responsable (copia su hash) e inicia su
+     * sesión, para probar lo que un nutriólogo distinto puede o no hacer.
+     */
+    public Sesion agregarNutriologoConSesion(org.springframework.jdbc.core.JdbcTemplate jdbc, Sesion responsable, String nombre)
+            throws Exception {
+        String correo = correoUnico();
+        String hash = jdbc.queryForObject("SELECT password_hash FROM usuarios WHERE id = ?", String.class, responsable.usuarioId());
+        Long usuarioId = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES (?, ?, 'NUTRIOLOGO') RETURNING id", Long.class, correo, hash);
+        jdbc.update(
+                "INSERT INTO nutriologos (usuario_id, consultorio_id, nombre, primer_apellido) VALUES (?, ?, ?, 'Prueba')",
+                usuarioId, responsable.consultorioId(), nombre);
+        return iniciarSesion(correo);
+    }
+
     public Long crearCita(Sesion sesion, Long pacienteId, String inicio, String fin) throws Exception {
         MvcResult resultado = mockMvc.perform(conSesion(post("/api/citas"), sesion)
                         .contentType(MediaType.APPLICATION_JSON)

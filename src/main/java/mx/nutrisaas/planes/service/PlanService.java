@@ -17,7 +17,7 @@ public interface PlanService {
      * reciente): fórmula Mifflin-St Jeor, factor del nivel de actividad del expediente (1.55 si no tiene),
      * kcal objetivo igual al GET redondeado y proteínas 20 % / lípidos 30 %.
      *
-     * @throws mx.nutrisaas.shared.exception.FuncionNoDisponibleException (501) si trae {@code plantillaId}
+     * <p>Con {@code plantillaId} copia energía, porcentajes, distribución y menú de la plantilla (404 si no lo es).
      */
     PlanResponse crear(Long pacienteId, PlanCrearRequest solicitud);
 

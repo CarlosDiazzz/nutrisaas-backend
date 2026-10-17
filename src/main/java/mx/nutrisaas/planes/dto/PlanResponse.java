@@ -10,6 +10,7 @@ public record PlanResponse(
         Long id,
         @Schema(description = "Nulo en una plantilla") Long pacienteId,
         Long consultaId,
+        @Schema(description = "Autor del plan") Long nutriologoId,
         String nombre,
         EstadoPlan estado,
         @Schema(example = "Borrador") String estadoEtiqueta,

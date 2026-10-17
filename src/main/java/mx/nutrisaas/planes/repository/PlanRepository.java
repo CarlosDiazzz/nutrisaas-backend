@@ -38,4 +38,20 @@ public interface PlanRepository extends JpaRepository<PlanAlimentacion, Long> {
             @Param("consultorioId") Long consultorioId,
             @Param("planId") Long planId,
             @Param("desde") LocalDate desde);
+
+    /**
+     * Planes del consultorio para el listado: plantillas (sin paciente) o planes de pacientes, con búsqueda por nombre
+     * (texto en minúsculas con los comodines de LIKE ya escapados; vacío para todos). Los más recientes primero.
+     */
+    @Query("""
+            select p from PlanAlimentacion p
+            where p.consultorioId = :consultorioId
+              and ((:plantilla = true and p.pacienteId is null) or (:plantilla = false and p.pacienteId is not null))
+              and (:texto = '' or lower(p.nombre) like concat('%', :texto, '%') escape '\\')
+            order by p.id desc""")
+    org.springframework.data.domain.Page<PlanAlimentacion> listar(
+            @Param("consultorioId") Long consultorioId,
+            @Param("plantilla") boolean plantilla,
+            @Param("texto") String texto,
+            org.springframework.data.domain.Pageable pagina);
 }

@@ -97,6 +97,14 @@ public class PlanAlimentacion {
         return vigenteDesde == null;
     }
 
+    /**
+     * Los planes de un paciente los edita cualquier nutriólogo del consultorio; una plantilla es de todos para
+     * usarla, pero solo su autor la edita o la elimina.
+     */
+    public boolean puedeModificarla(Long usuarioId) {
+        return pacienteId != null || nutriologoId.equals(usuarioId);
+    }
+
     public boolean esPlantilla() {
         return pacienteId == null;
     }
