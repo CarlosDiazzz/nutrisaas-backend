@@ -65,6 +65,10 @@ public class PlanAlimentacion {
     @Column(name = "vigente_hasta")
     private LocalDate vigenteHasta;
 
+    // Lo mantiene el trigger de la base; solo se lee (para «Actualizada» en el listado).
+    @Column(name = "updated_at", insertable = false, updatable = false)
+    private java.time.Instant actualizadoEn;
+
     protected PlanAlimentacion() {}
 
     /** Plan nuevo sin vigencia: borrador (con paciente) o plantilla (sin paciente). */
@@ -95,6 +99,14 @@ public class PlanAlimentacion {
     /** Solo las plantillas y los borradores se editan; uno activado se duplica. */
     public boolean esEditable() {
         return vigenteDesde == null;
+    }
+
+    /**
+     * Los planes de un paciente los edita cualquier nutriólogo del consultorio; una plantilla es de todos para
+     * usarla, pero solo su autor la edita o la elimina.
+     */
+    public boolean puedeModificarla(Long usuarioId) {
+        return pacienteId != null || nutriologoId.equals(usuarioId);
     }
 
     public boolean esPlantilla() {
@@ -179,5 +191,9 @@ public class PlanAlimentacion {
 
     public LocalDate getVigenteHasta() {
         return vigenteHasta;
+    }
+
+    public java.time.Instant getActualizadoEn() {
+        return actualizadoEn;
     }
 }

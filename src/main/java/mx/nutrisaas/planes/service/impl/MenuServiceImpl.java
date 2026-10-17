@@ -33,6 +33,7 @@ import mx.nutrisaas.planes.service.ReglasAlergenos.Sustancia;
 import mx.nutrisaas.shared.bitacora.AccionBitacora;
 import mx.nutrisaas.shared.bitacora.BitacoraService;
 import mx.nutrisaas.shared.bitacora.ResultadoBitacora;
+import mx.nutrisaas.shared.exception.AccesoDenegadoException;
 import mx.nutrisaas.shared.exception.ConflictoException;
 import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.tenant.TenantContext;
@@ -254,6 +255,9 @@ public class MenuServiceImpl implements MenuService {
 
     private PlanAlimentacion buscarEditable(Long id) {
         PlanAlimentacion plan = buscar(id);
+        if (!plan.puedeModificarla(TenantContext.usuarioIdActual())) {
+            throw new AccesoDenegadoException(PlanServiceImpl.MENSAJE_SOLO_AUTOR);
+        }
         if (!plan.esEditable()) {
             throw new ConflictoException(PlanServiceImpl.MENSAJE_PLAN_ACTIVO);
         }

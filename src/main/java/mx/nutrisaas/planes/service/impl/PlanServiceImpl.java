@@ -42,13 +42,14 @@ import mx.nutrisaas.planes.dto.PlanResumenResponse;
 import mx.nutrisaas.planes.mapper.PlanMapper;
 import mx.nutrisaas.planes.repository.DistribucionRepository;
 import mx.nutrisaas.planes.repository.PlanRepository;
+import mx.nutrisaas.planes.service.DuplicadorPlan;
 import mx.nutrisaas.planes.service.PlanService;
 import mx.nutrisaas.shared.bitacora.AccionBitacora;
 import mx.nutrisaas.shared.bitacora.BitacoraService;
 import mx.nutrisaas.shared.bitacora.ResultadoBitacora;
 import mx.nutrisaas.shared.concurrencia.ReintentoPorConflicto;
+import mx.nutrisaas.shared.exception.AccesoDenegadoException;
 import mx.nutrisaas.shared.exception.ConflictoException;
-import mx.nutrisaas.shared.exception.FuncionNoDisponibleException;
 import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.exception.ReglaDeNegocioException;
 import mx.nutrisaas.shared.tenant.TenantContext;
@@ -59,6 +60,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class PlanServiceImpl implements PlanService {
 
+    static final String MENSAJE_SOLO_AUTOR = "Solo quien creó la plantilla puede modificarla.";
     static final String MENSAJE_PLAN_ACTIVO = "El plan ya está activo; duplícalo para hacer cambios.";
     private static final String RECURSO = "PLAN";
     private static final String FORMULA_POR_DEFECTO = "MIFFLIN_ST_JEOR";
@@ -81,6 +83,7 @@ public class PlanServiceImpl implements PlanService {
     private final ReintentoPorConflicto reintento;
     private final TransactionTemplate transaccion;
     private final PlanMapper mapper;
+    private final DuplicadorPlan duplicador;
 
     public PlanServiceImpl(
             PlanRepository planes,
@@ -95,7 +98,8 @@ public class PlanServiceImpl implements PlanService {
             BitacoraService bitacora,
             ReintentoPorConflicto reintento,
             TransactionTemplate transaccion,
-            PlanMapper mapper) {
+            PlanMapper mapper,
+            DuplicadorPlan duplicador) {
         this.planes = planes;
         this.distribuciones = distribuciones;
         this.pacientes = pacientes;
@@ -109,13 +113,18 @@ public class PlanServiceImpl implements PlanService {
         this.reintento = reintento;
         this.transaccion = transaccion;
         this.mapper = mapper;
+        this.duplicador = duplicador;
     }
 
     @Override
     @Transactional
     public PlanResponse crear(Long pacienteId, PlanCrearRequest solicitud) {
         if (solicitud.plantillaId() != null) {
-            throw new FuncionNoDisponibleException("Crear un plan desde una plantilla estará disponible próximamente.");
+            PlanAlimentacion plantilla = planes
+                    .findByIdAndConsultorioId(solicitud.plantillaId(), TenantContext.consultorioIdActual())
+                    .filter(PlanAlimentacion::esPlantilla)
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Plantilla no encontrada."));
+            return responder(duplicador.paraPaciente(plantilla, pacienteId, solicitud.nombre().trim()));
         }
         Paciente paciente = pacientes.obtenerDelConsultorio(pacienteId);
         BigDecimal factor = expedientes
@@ -137,7 +146,7 @@ public class PlanServiceImpl implements PlanService {
                 LIPIDOS_POR_DEFECTO);
         planes.saveAndFlush(plan);
         registrar(AccionBitacora.CREAR_PLAN, plan);
-        return mapper.aResponse(plan, hoy());
+        return responder(plan);
     }
 
     @Override
@@ -153,7 +162,7 @@ public class PlanServiceImpl implements PlanService {
     @Override
     @Transactional(readOnly = true)
     public PlanResponse obtener(Long id) {
-        return mapper.aResponse(buscar(id), hoy());
+        return responder(buscar(id));
     }
 
     @Override
@@ -178,7 +187,7 @@ public class PlanServiceImpl implements PlanService {
                 solicitud.lipidosPct());
         planes.saveAndFlush(plan);
         registrar(AccionBitacora.EDITAR_PLAN, plan);
-        return mapper.aResponse(plan, hoy());
+        return responder(plan);
     }
 
     @Override
@@ -234,7 +243,7 @@ public class PlanServiceImpl implements PlanService {
         plan.activar(desde);
         planes.saveAndFlush(plan);
         registrar(AccionBitacora.ACTIVAR_PLAN, plan);
-        return mapper.aResponse(plan, hoy());
+        return responder(plan);
     }
 
     // --- Validación y cálculo de la cuadrícula
@@ -327,8 +336,15 @@ public class PlanServiceImpl implements PlanService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Plan no encontrado."));
     }
 
+    private PlanResponse responder(PlanAlimentacion plan) {
+        return mapper.aResponse(plan, hoy(), TenantContext.usuarioIdActual());
+    }
+
     private PlanAlimentacion buscarEditable(Long id) {
         PlanAlimentacion plan = buscar(id);
+        if (!plan.puedeModificarla(TenantContext.usuarioIdActual())) {
+            throw new AccesoDenegadoException(MENSAJE_SOLO_AUTOR);
+        }
         if (!plan.esEditable()) {
             throw new ConflictoException(MENSAJE_PLAN_ACTIVO);
         }

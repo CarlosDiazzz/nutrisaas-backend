@@ -298,8 +298,8 @@ class PlanIntegrationTest {
         json(post("/api/pacientes/" + sinConsultas + "/planes"), sesion, Map.of("nombre", "Plan"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail").value("El paciente no tiene mediciones registradas."));
-        json(post("/api/pacientes/" + ana + "/planes"), sesion, Map.of("nombre", "Plan", "plantillaId", 1))
-                .andExpect(status().isNotImplemented());
+        json(post("/api/pacientes/" + ana + "/planes"), sesion, Map.of("nombre", "Plan", "plantillaId", 99_999_999))
+                .andExpect(status().isNotFound());
         json(post("/api/pacientes/" + ana + "/planes"), sesion, Map.of("nombre", " ")).andExpect(status().isBadRequest());
     }
 
