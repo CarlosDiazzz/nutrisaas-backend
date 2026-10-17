@@ -43,6 +43,17 @@ nutrisaas:
     minutos-de-bloqueo: 15
   correo:
     remitente: ${MAIL_REMITENTE:no-responder@nutrisaas.mx}
+  # Diccionario orientativo de alérgenos: sustancia (sin acentos, minúsculas) → palabras del nombre del alimento o subgrupo.
+  alergenos:
+    lactosa: [leche, yogur, yogurt, queso, crema, lacteo]
+    leche: [leche, yogur, yogurt, queso, crema, lacteo]
+    nuez: [nuez, almendra, cacahuate, pistache, avellana]
+    cacahuate: [cacahuate, mani]
+    gluten: [trigo, pan, bolillo, galleta, pasta, avena, tortilla de harina]
+    huevo: [huevo]
+    mariscos: [camaron, langosta, cangrejo, ostion, pulpo, calamar]
+    pescado: [pescado, atun, salmon, sardina, mojarra]
+    soya: [soya, tofu, edamame]
   externo:
     # Fuentes abiertas de alimentos. La copia que se importa vive en la base propia: los planes nunca dependen de ellas.
     usda:

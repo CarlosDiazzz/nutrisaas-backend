@@ -98,6 +98,22 @@ public class CatalogoServiceImpl implements CatalogoService {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Map<Long, AlimentoResponse> alimentosAccesibles(java.util.Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        Long consultorioId = TenantContext.consultorioIdActual();
+        Map<Short, SubgrupoResponse> subgruposPorId = referencias.subgruposPorId();
+        Map<Short, UnidadResponse> unidadesPorId = referencias.unidadesPorId();
+        Map<Short, String> nombresDeGrupo = referencias.nombresDeGrupo();
+        return alimentos.findAllById(ids).stream()
+                .filter(alimento -> alimento.esGlobal() || consultorioId.equals(alimento.getConsultorioId()))
+                .collect(Collectors.toMap(
+                        Alimento::getId, alimento -> aResponse(alimento, subgruposPorId, unidadesPorId, nombresDeGrupo)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PaginaResponse<AlimentoResponse> buscarAlimentos(
             String texto, Long grupoId, Long subgrupoId, FuenteAlimento fuente, int pagina, int tamano) {
         String limpio = texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT);
