@@ -144,6 +144,7 @@ public class PlanGestionServiceImpl implements PlanGestionService {
                 CIEN.subtract(plan.getProteinaPct()).subtract(plan.getLipidosPct()),
                 plan.getVigenteDesde(),
                 plan.getVigenteHasta(),
+                plan.getActualizadoEn(),
                 plan.getNutriologoId(),
                 autores.get(plan.getNutriologoId()),
                 plan.getNutriologoId().equals(yo));

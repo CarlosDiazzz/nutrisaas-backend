@@ -65,6 +65,10 @@ public class PlanAlimentacion {
     @Column(name = "vigente_hasta")
     private LocalDate vigenteHasta;
 
+    // Lo mantiene el trigger de la base; solo se lee (para «Actualizada» en el listado).
+    @Column(name = "updated_at", insertable = false, updatable = false)
+    private java.time.Instant actualizadoEn;
+
     protected PlanAlimentacion() {}
 
     /** Plan nuevo sin vigencia: borrador (con paciente) o plantilla (sin paciente). */
@@ -187,5 +191,9 @@ public class PlanAlimentacion {
 
     public LocalDate getVigenteHasta() {
         return vigenteHasta;
+    }
+
+    public java.time.Instant getActualizadoEn() {
+        return actualizadoEn;
     }
 }

@@ -20,6 +20,7 @@ public record PlanListadoResponse(
         BigDecimal hidratosPct,
         LocalDate vigenteDesde,
         LocalDate vigenteHasta,
+        @Schema(description = "Última modificación") java.time.Instant actualizadoEn,
         Long autorId,
         @Schema(example = "Laura Méndez") String autorNombre,
         @Schema(description = "true si el usuario es el autor (solo él edita y elimina una plantilla)") boolean esMio) {}

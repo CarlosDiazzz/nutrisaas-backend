@@ -252,7 +252,8 @@ class PlantillaIntegrationTest {
                 .andExpect(jsonPath("$.contenido[?(@.id == " + mantenimiento + ")].esMio").value(true))
                 .andExpect(jsonPath("$.contenido[?(@.id == " + plantilla + ")].esMio").value(false))
                 .andExpect(jsonPath("$.contenido[?(@.id == " + plantilla + ")].autorNombre").value("Laura Méndez"))
-                .andExpect(jsonPath("$.contenido[?(@.id == " + plantilla + ")].hidratosPct").value(50.0));
+                .andExpect(jsonPath("$.contenido[?(@.id == " + plantilla + ")].hidratosPct").value(50.0))
+                .andExpect(jsonPath("$.contenido[?(@.id == " + plantilla + ")].actualizadoEn").isNotEmpty());
         leer("/api/planes?tipo=PLANTILLA&q=HIPO", autor).andExpect(jsonPath("$.totalElementos").value(1));
         // Los comodines de LIKE se buscan como texto.
         for (String comodin : new String[] {"100%", "%"}) {
