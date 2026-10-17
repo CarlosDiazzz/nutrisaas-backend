@@ -1,5 +1,8 @@
 # Perfil para desarrollo local: valores por defecto solo para Postgres en localhost.
 spring:
+  flyway:
+    # Además de las migraciones, los datos de desarrollo del catálogo (nunca en producción).
+    locations: classpath:db/migration,classpath:db/dev
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/nutrisaas}
     username: ${DB_USER:nutrisaas}
@@ -10,3 +13,5 @@ nutrisaas:
     origenes: ${CORS_ORIGINS:http://localhost:5173}
   jwt:
     secreto: ${JWT_SECRET:solo-para-desarrollo-local-cambiar-en-cualquier-otro-entorno}
+  auth:
+    cookie-segura: false

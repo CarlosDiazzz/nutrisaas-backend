@@ -1,24 +1,13 @@
 package mx.nutrisaas;
 
+import mx.nutrisaas.support.PruebaDeIntegracion;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Testcontainers
+@PruebaDeIntegracion
 class NutrisaasApplicationTests {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16");
 
     @Test
     void deberiaArrancarElContextoDeSpring() {
-        // Si el contexto no arranca, la prueba falla antes de llegar aquí.
+        // Si el contexto no arranca (incluida la validación de las entidades contra el esquema), falla antes de llegar aquí.
     }
 }

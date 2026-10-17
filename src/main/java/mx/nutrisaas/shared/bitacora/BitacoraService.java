@@ -1,0 +1,38 @@
+package mx.nutrisaas.shared.bitacora;
+
+/**
+ * Registro de accesos (NOM-024 y LFPDPPP). Solo guarda identificadores,
+ * nunca datos personales.
+ */
+public interface BitacoraService {
+
+    /**
+     * Inserta un registro en una transacción propia, de modo que se conserve
+     * aunque la transacción de la operación original se revierta.
+     *
+     * @param usuarioId usuario que actúa (nulo si aún no se identificó)
+     * @param consultorioId consultorio del usuario (nulo si no aplica)
+     * @param recurso nombre del recurso afectado, por ejemplo {@code PACIENTE}
+     * @param recursoId identificador del recurso afectado
+     */
+    void registrar(
+            AccionBitacora accion,
+            ResultadoBitacora resultado,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId);
+
+    /**
+     * Igual que {@link #registrar}, pero espera a que la transacción en curso se confirme.
+     * Así una operación que falla al guardar (por ejemplo, por una restricción) no queda
+     * registrada como exitosa. Sin transacción activa registra de inmediato.
+     */
+    void registrarAlConfirmar(
+            AccionBitacora accion,
+            ResultadoBitacora resultado,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId);
+}

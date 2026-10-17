@@ -1,0 +1,15 @@
+package mx.nutrisaas.usuario.service;
+
+import java.util.Optional;
+import mx.nutrisaas.usuario.domain.RolUsuario;
+import mx.nutrisaas.usuario.domain.Usuario;
+
+public interface UsuarioService {
+
+    /** Crea una cuenta con la contraseña cifrada. Lanza 409 si el correo ya existe. */
+    Usuario crear(String email, String contrasenaPlana, RolUsuario rol);
+
+    Optional<Usuario> buscarPorEmail(String email);
+
+    Usuario obtener(Long id);
+}

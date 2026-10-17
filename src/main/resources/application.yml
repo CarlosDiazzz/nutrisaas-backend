@@ -5,11 +5,26 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  cache:
+    caffeine:
+      # Las búsquedas externas se cachean 24 horas; los catálogos locales no cambian en tiempo de ejecución.
+      spec: maximumSize=2000,expireAfterWrite=24h
   jpa:
     open-in-view: false
     hibernate:
       # El esquema solo cambia con migraciones Flyway versionadas.
-      ddl-auto: none
+      ddl-auto: validate
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -19,6 +34,50 @@ nutrisaas:
     origenes: ${CORS_ORIGINS}
   jwt:
     secreto: ${JWT_SECRET}
+    expiracion-minutos: 15
+  auth:
+    renovacion-dias: 7
+    # La cookie de renovación solo viaja por HTTPS salvo en desarrollo local.
+    cookie-segura: ${COOKIE_SECURE:true}
+    max-intentos-fallidos: 5
+    minutos-de-bloqueo: 15
+  correo:
+    remitente: ${MAIL_REMITENTE:no-responder@nutrisaas.mx}
+  # Diccionario orientativo de alérgenos: sustancia (sin acentos, minúsculas) → palabras del nombre del alimento o subgrupo.
+  alergenos:
+    lactosa: [leche, yogur, yogurt, queso, crema, lacteo]
+    leche: [leche, yogur, yogurt, queso, crema, lacteo]
+    nuez: [nuez, almendra, cacahuate, pistache, avellana]
+    cacahuate: [cacahuate, mani]
+    gluten: [trigo, pan, bolillo, galleta, pasta, avena, tortilla de harina]
+    huevo: [huevo]
+    mariscos: [camaron, langosta, cangrejo, ostion, pulpo, calamar]
+    pescado: [pescado, atun, salmon, sardina, mojarra]
+    soya: [soya, tofu, edamame]
+  externo:
+    # Fuentes abiertas de alimentos. La copia que se importa vive en la base propia: los planes nunca dependen de ellas.
+    usda:
+      url: https://api.nal.usda.gov/fdc/v1
+      # Llave gratuita de data.gov (https://fdc.nal.usda.gov/api-key-signup). Sin ella la fuente aparece "no configurada".
+      api-key: ${FDC_API_KEY:}
+      tiempo-maximo-ms: 5000
+      # El límite oficial es de 1,000 peticiones por hora por IP; se deja un margen.
+      limite-por-hora: 900
+      tipos-de-datos: Foundation,SR Legacy
+      tamano-de-pagina: 20
+    open-food-facts:
+      url: https://world.openfoodfacts.org
+      # Open Food Facts exige un User-Agent con un contacto: NutriSaaS/0.2 (contacto).
+      contacto: ${OFF_CONTACTO:}
+      tiempo-maximo-ms: 5000
+      # Límite oficial: 15 consultas de producto por minuto por IP.
+      limite-por-minuto: 12
+  recordatorios:
+    # La tarea se ejecuta al inicio de cada hora y avisa de las citas de las próximas 24 horas.
+    activado: true
+    cron: "0 0 * * * *"
+    horas-de-anticipacion: 24
+    tamano-del-lote: 100
 
 management:
   endpoints:
