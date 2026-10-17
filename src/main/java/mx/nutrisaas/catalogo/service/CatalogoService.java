@@ -35,4 +35,10 @@ public interface CatalogoService {
      */
     PaginaResponse<AlimentoResponse> buscarAlimentos(
             String texto, Long grupoId, Long subgrupoId, FuenteAlimento fuente, int pagina, int tamano);
+
+    /**
+     * Alimentos del catálogo global o del consultorio con esos identificadores, activos o no. Los que no existen o
+     * son de otro consultorio no aparecen en el resultado (el menú nunca usa alimentos ajenos).
+     */
+    java.util.Map<Long, AlimentoResponse> alimentosAccesibles(java.util.Collection<Long> ids);
 }
