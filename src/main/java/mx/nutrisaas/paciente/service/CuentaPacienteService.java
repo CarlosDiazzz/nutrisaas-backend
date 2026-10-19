@@ -15,6 +15,12 @@ public interface CuentaPacienteService {
     /** Paciente de un consultorio; uno de otro consultorio responde 404. */
     Paciente obtener(Long consultorioId, Long pacienteId);
 
+    /**
+     * Como {@link #obtener}, pero un paciente dado de baja pierde el acceso a la app (403) aunque su token siga
+     * vigente.
+     */
+    Paciente obtenerActivo(Long consultorioId, Long pacienteId);
+
     /** Enlaza la cuenta con el paciente (a lo más una cuenta por paciente). */
     void vincular(Long consultorioId, Long pacienteId, Long usuarioId);
 }
