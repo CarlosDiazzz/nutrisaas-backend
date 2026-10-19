@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${asunto}">Te invitaron a usar la aplicación de NutriSaaS</title>
+</head>
+<body style="margin:0;padding:0;background:#eceff1;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceff1;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="620" cellpadding="0" cellspacing="0"
+               style="width:620px;max-width:100%;background:#ffffff;border-radius:10px;overflow:hidden;">
+          <tr>
+            <td style="background:#2E7D5B;color:#ffffff;padding:22px 28px;font-size:20px;font-weight:700;"
+                th:text="${consultorio}">NutriSalud</td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px;line-height:1.7;font-size:15px;">
+              Hola <b th:text="${paciente}">Ana</b>:<br>
+              <span th:text="${nutriologo}">Laura Méndez</span> te invitó a usar la aplicación de NutriSaaS para consultar tu plan de alimentación y registrar tu progreso.
+              <ol style="margin:16px 0;padding-left:22px;">
+                <li>Descarga la aplicación NutriSaaS.</li>
+                <li>Elige «Activar mi cuenta con un código».</li>
+                <li>Escribe este correo y el código:</li>
+              </ol>
+              <div style="background:#f3f5f4;border:1px solid #dde3e0;border-radius:10px;padding:20px 18px;margin:8px 0 16px;text-align:center;font-size:32px;font-weight:700;letter-spacing:6px;"
+                   th:text="${codigo}">K7QM-4XTP</div>
+              <span style="color:#7a8490;font-size:13px;">El código vence el <span th:text="${vence}">lunes 22 de marzo de 2027</span>. Si no esperabas este correo, ignóralo.</span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

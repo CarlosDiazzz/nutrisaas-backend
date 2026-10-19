@@ -31,7 +31,13 @@ public class SecurityConfig {
         "/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"
     };
     private static final String[] RUTAS_AUTH_PUBLICAS = {
-        "/api/auth/registro", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout"
+        "/api/auth/registro",
+        "/api/auth/login",
+        "/api/auth/refresh",
+        "/api/auth/logout",
+        "/api/auth/movil/activar",
+        "/api/auth/movil/login",
+        "/api/auth/movil/refresh"
     };
     private static final String RUTAS_DEL_PACIENTE = "/api/paciente/**";
     private static final String RUTA_LOGOUT_MOVIL = "/api/auth/movil/logout";

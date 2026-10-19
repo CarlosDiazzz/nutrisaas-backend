@@ -41,6 +41,14 @@ nutrisaas:
     cookie-segura: ${COOKIE_SECURE:true}
     max-intentos-fallidos: 5
     minutos-de-bloqueo: 15
+    movil:
+      # La app móvil no tiene cookie: su token de renovación dura más que el de la web.
+      refresh-dias: 30
+  invitaciones:
+    vigencia-dias: 7
+    # Activaciones fallidas permitidas por IP en cada ventana; al superarlas responde 429.
+    max-fallos-por-ip: 10
+    minutos-de-ventana: 15
   correo:
     remitente: ${MAIL_REMITENTE:no-responder@nutrisaas.mx}
   # Diccionario orientativo de alérgenos: sustancia (sin acentos, minúsculas) → palabras del nombre del alimento o subgrupo.
