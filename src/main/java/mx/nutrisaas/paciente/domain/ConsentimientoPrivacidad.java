@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 
 /** Consentimiento expreso para el tratamiento de datos sensibles de salud (LFPDPPP). */
 @Entity
@@ -30,6 +31,13 @@ public class ConsentimientoPrivacidad {
     @Column(nullable = false, length = 10)
     private String medio;
 
+    // Los fija la base (DEFAULT now()); solo se leen.
+    @Column(name = "otorgado_en", insertable = false, updatable = false)
+    private Instant otorgadoEn;
+
+    @Column(name = "revocado_en", insertable = false, updatable = false)
+    private Instant revocadoEn;
+
     protected ConsentimientoPrivacidad() {}
 
     public static ConsentimientoPrivacidad digital(Long consultorioId, Long pacienteId, String versionAviso) {
@@ -39,5 +47,13 @@ public class ConsentimientoPrivacidad {
         consentimiento.versionAviso = versionAviso;
         consentimiento.medio = MEDIO_DIGITAL;
         return consentimiento;
+    }
+
+    public String getVersionAviso() {
+        return versionAviso;
+    }
+
+    public Instant getOtorgadoEn() {
+        return otorgadoEn;
     }
 }

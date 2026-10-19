@@ -105,8 +105,8 @@ class SeguridadPorRolIntegrationTest {
         List<Ruta> delPaciente = new ArrayList<>(rutasDeLaApi().stream()
                 .filter(r -> r.ruta().startsWith(PREFIJO_PACIENTE) || r.ruta().equals(RUTA_LOGOUT_MOVIL))
                 .toList());
-        // La regla protege el prefijo completo, incluso antes de que existan sus rutas (llegan en la sección 3B).
-        delPaciente.add(new Ruta(HttpMethod.GET, "/api/paciente/yo"));
+        // La regla protege el prefijo completo: también las rutas del paciente que lleguen en secciones futuras.
+        delPaciente.add(new Ruta(HttpMethod.GET, "/api/paciente/ruta-futura"));
 
         for (Ruta ruta : delPaciente) {
             mockMvc.perform(peticion(ruta, nutriologo.tokenAcceso()))

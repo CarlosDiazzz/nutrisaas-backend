@@ -364,4 +364,10 @@ public class PlanServiceImpl implements PlanService {
                 RECURSO,
                 plan.getId());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<PlanAlimentacion> vigenteDelPaciente(Long consultorioId, Long pacienteId, LocalDate hoy) {
+        return planes.buscarVigente(pacienteId, consultorioId, hoy);
+    }
 }
