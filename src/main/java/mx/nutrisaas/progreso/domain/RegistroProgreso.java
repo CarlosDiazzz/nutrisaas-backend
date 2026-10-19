@@ -38,6 +38,18 @@ public class RegistroProgreso {
 
     protected RegistroProgreso() {}
 
+    public Long getId() {
+        return id;
+    }
+
+    public BigDecimal getCinturaCm() {
+        return cinturaCm;
+    }
+
+    public String getNotas() {
+        return notas;
+    }
+
     public LocalDate getFecha() {
         return fecha;
     }
