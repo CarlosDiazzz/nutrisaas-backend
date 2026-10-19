@@ -16,7 +16,7 @@ public class RecordatorioRepository {
 
     // SKIP LOCKED: si otra instancia ya tomó una cita, esta la salta y no se envía dos veces.
     private static final String SELECCIONAR_Y_BLOQUEAR = """
-            SELECT c.id, c.inicio, c.fin, p.nombre AS paciente_nombre, p.email_contacto,
+            SELECT c.id, c.inicio, c.fin, p.nombre AS paciente_nombre, p.email_contacto, p.usuario_id AS paciente_usuario_id,
                    k.nombre AS consultorio, k.zona_horaria, k.telefono, k.direccion,
                    concat_ws(' ', n.nombre, n.primer_apellido, n.segundo_apellido) AS nutriologo
             FROM citas c
@@ -26,7 +26,7 @@ public class RecordatorioRepository {
             WHERE c.estado IN ('PROGRAMADA', 'CONFIRMADA')
               AND c.recordatorio_enviado_en IS NULL
               AND c.inicio > :ahora AND c.inicio <= :limite
-              AND p.email_contacto IS NOT NULL AND p.fecha_baja IS NULL
+              AND (p.email_contacto IS NOT NULL OR p.usuario_id IS NOT NULL) AND p.fecha_baja IS NULL
             ORDER BY c.inicio
             LIMIT :lote
             FOR UPDATE OF c SKIP LOCKED
@@ -53,7 +53,8 @@ public class RecordatorioRepository {
                         rs.getString("zona_horaria"),
                         rs.getString("telefono"),
                         rs.getString("direccion"),
-                        rs.getString("nutriologo")))
+                        rs.getString("nutriologo"),
+                        (Long) rs.getObject("paciente_usuario_id")))
                 .list();
     }
 

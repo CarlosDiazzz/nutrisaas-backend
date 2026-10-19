@@ -8,6 +8,9 @@ import mx.nutrisaas.agenda.repository.CitaPorRecordar;
 import mx.nutrisaas.agenda.repository.RecordatorioRepository;
 import mx.nutrisaas.agenda.service.PlantillaRecordatorio;
 import mx.nutrisaas.agenda.service.RecordatorioService;
+import mx.nutrisaas.agenda.service.TextoPushCita;
+import mx.nutrisaas.notificaciones.domain.TipoNotificacion;
+import mx.nutrisaas.notificaciones.service.NotificacionService;
 import mx.nutrisaas.shared.correo.CorreoNoEnviadoException;
 import mx.nutrisaas.shared.correo.EnviadorCorreo;
 import org.slf4j.Logger;
@@ -24,6 +27,8 @@ public class RecordatorioServiceImpl implements RecordatorioService {
     private final RecordatorioRepository repositorio;
     private final PlantillaRecordatorio plantilla;
     private final EnviadorCorreo enviador;
+    private final NotificacionService notificaciones;
+    private final TextoPushCita textoPush;
     private final Clock reloj;
     private final Duration anticipacion;
     private final int tamanoDelLote;
@@ -32,12 +37,16 @@ public class RecordatorioServiceImpl implements RecordatorioService {
             RecordatorioRepository repositorio,
             PlantillaRecordatorio plantilla,
             EnviadorCorreo enviador,
+            NotificacionService notificaciones,
+            TextoPushCita textoPush,
             Clock reloj,
             @Value("${nutrisaas.recordatorios.horas-de-anticipacion}") long horasDeAnticipacion,
             @Value("${nutrisaas.recordatorios.tamano-del-lote}") int tamanoDelLote) {
         this.repositorio = repositorio;
         this.plantilla = plantilla;
         this.enviador = enviador;
+        this.notificaciones = notificaciones;
+        this.textoPush = textoPush;
         this.reloj = reloj;
         this.anticipacion = Duration.ofHours(horasDeAnticipacion);
         this.tamanoDelLote = tamanoDelLote;
@@ -52,7 +61,10 @@ public class RecordatorioServiceImpl implements RecordatorioService {
         int enviados = 0;
         for (CitaPorRecordar cita : pendientes) {
             try {
-                enviador.enviar(plantilla.armar(cita, ahora));
+                if (cita.emailContacto() != null) {
+                    enviador.enviar(plantilla.armar(cita, ahora));
+                }
+                notificarPorPush(cita, ahora);
                 repositorio.marcarEnviado(cita.id(), ahora);
                 enviados++;
             } catch (CorreoNoEnviadoException ex) {
@@ -61,5 +73,17 @@ public class RecordatorioServiceImpl implements RecordatorioService {
             }
         }
         return enviados;
+    }
+
+    /**
+     * Si el paciente tiene cuenta móvil, el recordatorio también es una notificación, en la misma transacción que
+     * la marca de envío: no se duplica si el correo se reintenta, y el push sale solo después del commit.
+     */
+    private void notificarPorPush(CitaPorRecordar cita, Instant ahora) {
+        if (cita.pacienteUsuarioId() == null) {
+            return;
+        }
+        TextoPushCita.Texto texto = textoPush.armar(cita, ahora);
+        notificaciones.notificar(cita.pacienteUsuarioId(), TipoNotificacion.CITA, texto.titulo(), texto.mensaje(), cita.id());
     }
 }

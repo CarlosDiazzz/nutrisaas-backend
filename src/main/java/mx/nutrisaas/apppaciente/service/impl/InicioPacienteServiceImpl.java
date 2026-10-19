@@ -20,6 +20,7 @@ import mx.nutrisaas.catalogo.service.CatalogoService;
 import mx.nutrisaas.consultorio.domain.Consultorio;
 import mx.nutrisaas.consultorio.service.ConsultorioService;
 import mx.nutrisaas.nutriologo.service.NutriologoService;
+import mx.nutrisaas.notificaciones.service.NotificacionService;
 import mx.nutrisaas.paciente.domain.Paciente;
 import mx.nutrisaas.paciente.service.CuentaPacienteService;
 import mx.nutrisaas.planes.domain.PlanAlimentacion;
@@ -37,7 +38,6 @@ public class InicioPacienteServiceImpl implements InicioPacienteService {
 
     private static final String SEPARADOR_DE_ALIMENTOS = ", ";
     private static final String ULTIMO_SEPARADOR = " y ";
-    private static final long AVISOS_SIN_LEER_HASTA_HU_28 = 0;
 
     private final CuentaPacienteService cuentas;
     private final ConsultorioService consultorios;
@@ -47,6 +47,7 @@ public class InicioPacienteServiceImpl implements InicioPacienteService {
     private final MenuService menus;
     private final CatalogoService catalogo;
     private final ProgresoPacienteService progreso;
+    private final NotificacionService notificaciones;
     private final Clock reloj;
 
     public InicioPacienteServiceImpl(
@@ -58,6 +59,7 @@ public class InicioPacienteServiceImpl implements InicioPacienteService {
             MenuService menus,
             CatalogoService catalogo,
             ProgresoPacienteService progreso,
+            NotificacionService notificaciones,
             Clock reloj) {
         this.cuentas = cuentas;
         this.consultorios = consultorios;
@@ -67,6 +69,7 @@ public class InicioPacienteServiceImpl implements InicioPacienteService {
         this.menus = menus;
         this.catalogo = catalogo;
         this.progreso = progreso;
+        this.notificaciones = notificaciones;
         this.reloj = reloj;
     }
 
@@ -85,7 +88,7 @@ public class InicioPacienteServiceImpl implements InicioPacienteService {
                 proximaCita(paciente, consultorio),
                 menuDeHoy(paciente, hoy),
                 ultimoPeso(paciente, zona),
-                AVISOS_SIN_LEER_HASTA_HU_28);
+                notificaciones.contarSinLeer(TenantContext.usuarioIdActual()));
     }
 
     private ProximaCita proximaCita(Paciente paciente, Consultorio consultorio) {
