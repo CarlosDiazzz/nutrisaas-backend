@@ -1,5 +1,6 @@
 package mx.nutrisaas.shared.bitacora;
 
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -19,6 +20,14 @@ public class BitacoraServiceImpl implements BitacoraService {
     private static final String INSERTAR = """
             INSERT INTO bitacora_accesos (usuario_id, consultorio_id, accion, recurso, recurso_id, resultado)
             VALUES (:usuarioId, :consultorioId, :accion, :recurso, :recursoId, :resultado)
+            """;
+
+    private static final String INSERTAR_UNA_VEZ = """
+            INSERT INTO bitacora_accesos (usuario_id, consultorio_id, accion, recurso, recurso_id, resultado)
+            SELECT :usuarioId, :consultorioId, :accion, :recurso, :recursoId, 'EXITO'
+            WHERE NOT EXISTS (
+              SELECT 1 FROM bitacora_accesos
+              WHERE usuario_id = :usuarioId AND accion = :accion AND ocurrido_en >= :desde)
             """;
 
     private final JdbcClient jdbc;
@@ -71,6 +80,24 @@ public class BitacoraServiceImpl implements BitacoraService {
         } catch (DataAccessException ex) {
             // La bitácora no debe tumbar la operación del usuario; el fallo queda en el log del servidor.
             log.error("No se pudo registrar la bitácora ({} {})", accion, resultado, ex);
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void registrarUnaVezDesde(
+            AccionBitacora accion, Long usuarioId, Long consultorioId, String recurso, Long recursoId, Instant desde) {
+        try {
+            jdbc.sql(INSERTAR_UNA_VEZ)
+                    .param("usuarioId", usuarioId)
+                    .param("consultorioId", consultorioId)
+                    .param("accion", accion.name())
+                    .param("recurso", recurso)
+                    .param("recursoId", recursoId)
+                    .param("desde", java.sql.Timestamp.from(desde))
+                    .update();
+        } catch (DataAccessException ex) {
+            log.error("No se pudo registrar la bitácora ({})", accion, ex);
         }
     }
 }
