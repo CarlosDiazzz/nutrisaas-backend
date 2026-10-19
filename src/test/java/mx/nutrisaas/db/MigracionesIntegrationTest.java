@@ -22,12 +22,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1V2V2_2YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1AV2_3YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3");
     }
 
     @Test
@@ -181,6 +181,40 @@ class MigracionesIntegrationTest {
                                 + "SELECT s.id, 'Negativo', 1, u.id, ?, 'PROPIO', -1 FROM subgrupos_alimento s, unidades_medida u "
                                 + "WHERE s.nombre = 'Frutas' AND u.nombre = 'pieza'",
                         consultorio))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+    }
+
+    @Test
+    void unMenuSoloDeberiaUsarAlimentosGlobalesODelMismoConsultorio() {
+        long a = crearConsultorio("Consultorio de menú A");
+        long b = crearConsultorio("Consultorio de menú B");
+        Long usuarioId = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES ('menu-aislamiento@prueba.mx', 'x', 'NUTRIOLOGO') RETURNING id",
+                Long.class);
+        jdbc.update("INSERT INTO nutriologos (usuario_id, consultorio_id, nombre, primer_apellido) VALUES (?, ?, 'N', 'P')",
+                usuarioId, a);
+        Long plan = jdbc.queryForObject(
+                "INSERT INTO planes_alimentacion (consultorio_id, nutriologo_id, nombre, formula_geb, factor_actividad, "
+                        + "kcal_objetivo, proteina_pct, lipidos_pct) "
+                        + "VALUES (?, ?, 'Plantilla', 'MIFFLIN_ST_JEOR', 1.55, 1600, 20, 30) RETURNING id",
+                Long.class, a, usuarioId);
+        insertarAlimento(a, "PROPIO", null, "Propio de A");
+        insertarAlimento(b, "PROPIO", null, "Propio de B");
+        Long global = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Manzana'", Long.class);
+        Long propioA = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Propio de A'", Long.class);
+        Long propioB = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Propio de B'", Long.class);
+        String insertar = "INSERT INTO menu_alimentos (consultorio_id, plan_id, dia_semana, tiempo_comida, alimento_id, equivalentes) "
+                + "VALUES (?, ?, 1, 'DESAYUNO', ?, 1)";
+
+        jdbc.update(insertar, a, plan, global);
+        jdbc.update(insertar, a, plan, propioA);
+        assertThatThrownBy(() -> jdbc.update(insertar, a, plan, propioB))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        // Cambiar un renglón válido hacia el alimento de otro consultorio también se rechaza.
+        assertThatThrownBy(() -> jdbc.update(
+                        "UPDATE menu_alimentos SET alimento_id = ? WHERE plan_id = ? AND alimento_id = ?", propioB, plan, global))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
     }
