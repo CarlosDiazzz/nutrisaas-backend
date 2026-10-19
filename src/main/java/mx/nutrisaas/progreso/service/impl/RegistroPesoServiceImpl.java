@@ -10,7 +10,6 @@ import mx.nutrisaas.progreso.dto.RegistroRequest;
 import mx.nutrisaas.progreso.dto.RegistroResponse;
 import mx.nutrisaas.progreso.repository.RegistroProgresoRepository;
 import mx.nutrisaas.progreso.service.RegistroPesoService;
-import mx.nutrisaas.shared.exception.AccesoDenegadoException;
 import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.exception.SolicitudInvalidaException;
 import mx.nutrisaas.shared.tenant.TenantContext;
@@ -41,7 +40,7 @@ public class RegistroPesoServiceImpl implements RegistroPesoService {
     @Transactional
     public RegistroResponse guardar(LocalDate fecha, RegistroRequest solicitud) {
         Long consultorioId = TenantContext.consultorioIdActual();
-        Long pacienteId = pacienteActivo(consultorioId);
+        Long pacienteId = cuentas.obtenerActivo(consultorioId, TenantContext.pacienteIdActual()).getId();
         validarFecha(fecha);
         registros.guardar(
                 consultorioId,
@@ -60,18 +59,10 @@ public class RegistroPesoServiceImpl implements RegistroPesoService {
     @Transactional
     public void borrar(LocalDate fecha) {
         Long consultorioId = TenantContext.consultorioIdActual();
-        Long pacienteId = pacienteActivo(consultorioId);
+        Long pacienteId = cuentas.obtenerActivo(consultorioId, TenantContext.pacienteIdActual()).getId();
         if (registros.borrar(pacienteId, consultorioId, fecha) == 0) {
             throw new RecursoNoEncontradoException("No hay un registro de peso en esa fecha.");
         }
-    }
-
-    private Long pacienteActivo(Long consultorioId) {
-        var paciente = cuentas.obtener(consultorioId, TenantContext.pacienteIdActual());
-        if (!paciente.estaActivo()) {
-            throw new AccesoDenegadoException("El paciente está dado de baja.");
-        }
-        return paciente.getId();
     }
 
     /** La ventana se mide con el «hoy» del consultorio: 90 días hacia atrás incluidos, nada hacia adelante. */

@@ -1,6 +1,7 @@
 package mx.nutrisaas.consulta.service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import mx.nutrisaas.consulta.domain.Consulta;
 import mx.nutrisaas.consulta.dto.ConsultaRequest;
@@ -31,4 +32,7 @@ public interface ConsultaService {
 
     /** La consulta más reciente del paciente, con su medición. Opera con el consultorio dado, sin {@code TenantContext}. */
     Optional<Consulta> ultimaDelPaciente(Long consultorioId, Long pacienteId);
+
+    /** Todas las consultas del paciente con su medición, de la más antigua a la más reciente. Sin {@code TenantContext}. */
+    List<Consulta> historialDelPaciente(Long consultorioId, Long pacienteId);
 }
