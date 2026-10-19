@@ -22,12 +22,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1AV2_3YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1AV3YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3");
     }
 
     @Test
@@ -217,6 +217,54 @@ class MigracionesIntegrationTest {
                         "UPDATE menu_alimentos SET alimento_id = ? WHERE plan_id = ? AND alimento_id = ?", propioB, plan, global))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+    }
+
+    private long crearPaciente(long consultorioId) {
+        return jdbc.queryForObject(
+                "INSERT INTO pacientes (consultorio_id, nombre, primer_apellido, fecha_nacimiento, sexo) "
+                        + "VALUES (?, 'P', 'P', '2000-01-01', 'F') RETURNING id",
+                Long.class, consultorioId);
+    }
+
+    @Test
+    void v3DeberiaCrearLasTablasDeLaAppDelPacienteYLasSuscripciones() {
+        List<String> tablas = jdbc.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' "
+                        + "AND table_name IN ('invitaciones', 'registros_progreso', 'dispositivos_push', 'notificaciones', "
+                        + "'planes_suscripcion', 'suscripciones')",
+                String.class);
+
+        assertThat(tablas).containsExactlyInAnyOrder(
+                "invitaciones", "registros_progreso", "dispositivos_push", "notificaciones", "planes_suscripcion", "suscripciones");
+    }
+
+    @Test
+    void unaInvitacionPendienteDeberiaSerUnicaPorPacienteYUnaRevocadaNoEstorba() {
+        long consultorio = crearConsultorio("Consultorio de invitaciones");
+        long paciente = crearPaciente(consultorio);
+        String insertar = "INSERT INTO invitaciones (consultorio_id, paciente_id, email, token_hash, expira_en) "
+                + "VALUES (?, ?, 'ana@prueba.mx', ?, now() + interval '7 days')";
+
+        jdbc.update(insertar, consultorio, paciente, "a".repeat(64));
+        assertThatThrownBy(() -> jdbc.update(insertar, consultorio, paciente, "b".repeat(64)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+        // Al revocar la pendiente cabe una nueva; las revocadas se conservan como historial.
+        jdbc.update("UPDATE invitaciones SET revocada_en = now() WHERE paciente_id = ?", paciente);
+        jdbc.update(insertar, consultorio, paciente, "c".repeat(64));
+    }
+
+    @Test
+    void registrosProgresoDeberiaRechazarDosRegistrosDelMismoDia() {
+        long consultorio = crearConsultorio("Consultorio de progreso");
+        long paciente = crearPaciente(consultorio);
+        String insertar = "INSERT INTO registros_progreso (consultorio_id, paciente_id, fecha, peso_kg) VALUES (?, ?, ?::date, ?)";
+
+        jdbc.update(insertar, consultorio, paciente, "2027-03-15", 67.3);
+        assertThatThrownBy(() -> jdbc.update(insertar, consultorio, paciente, "2027-03-15", 67.0))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+        jdbc.update(insertar, consultorio, paciente, "2027-03-16", 67.0);
     }
 
     private int contar(String tabla) {

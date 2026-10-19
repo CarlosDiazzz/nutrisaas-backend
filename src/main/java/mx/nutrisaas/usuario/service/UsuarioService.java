@@ -12,4 +12,7 @@ public interface UsuarioService {
     Optional<Usuario> buscarPorEmail(String email);
 
     Usuario obtener(Long id);
+
+    /** Reemplaza la contraseña y reinicia el contador de intentos y el bloqueo. */
+    void cambiarContrasena(Long id, String contrasenaPlana);
 }

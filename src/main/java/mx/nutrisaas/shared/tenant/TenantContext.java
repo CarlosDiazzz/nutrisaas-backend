@@ -31,6 +31,15 @@ public final class TenantContext {
         return consultorioId;
     }
 
+    /** El paciente sale solo del JWT: las rutas del paciente nunca reciben su identificador. */
+    public static Long pacienteIdActual() {
+        Long pacienteId = usuarioActual().pacienteId();
+        if (pacienteId == null) {
+            throw new AccesoDenegadoException("La cuenta no corresponde a un paciente.");
+        }
+        return pacienteId;
+    }
+
     public static Long usuarioIdActual() {
         return usuarioActual().id();
     }

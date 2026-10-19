@@ -13,5 +13,7 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
 
     List<Paciente> findByIdInAndConsultorioId(Collection<Long> ids, Long consultorioId);
 
+    Optional<Paciente> findByUsuarioId(Long usuarioId);
+
     long countByConsultorioIdAndFechaBajaIsNull(Long consultorioId);
 }
