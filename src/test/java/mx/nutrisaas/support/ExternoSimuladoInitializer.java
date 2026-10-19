@@ -16,7 +16,9 @@ public class ExternoSimuladoInitializer implements ApplicationContextInitializer
                         "nutrisaas.externo.usda.tiempo-maximo-ms=800",
                         "nutrisaas.externo.open-food-facts.url=" + url,
                         "nutrisaas.externo.open-food-facts.contacto=pruebas@nutrisaas.mx",
-                        "nutrisaas.externo.open-food-facts.tiempo-maximo-ms=800")
+                        "nutrisaas.externo.open-food-facts.tiempo-maximo-ms=800",
+                        "nutrisaas.push.url=" + url + "/push/send",
+                        "nutrisaas.push.tiempo-maximo-ms=800")
                 .applyTo(contexto);
     }
 }

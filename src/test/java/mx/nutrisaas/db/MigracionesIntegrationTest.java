@@ -22,12 +22,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1AV3YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1AV3_1YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3", "3.1");
     }
 
     @Test
@@ -265,6 +265,21 @@ class MigracionesIntegrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
         jdbc.update(insertar, consultorio, paciente, "2027-03-16", 67.0);
+    }
+
+    @Test
+    void v3_1DeberiaAgregarElTipoYLaReferenciaALasNotificaciones() {
+        long consultorio = crearConsultorio("Consultorio de notificaciones");
+        Long usuario = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES ('notif@prueba.mx', 'x', 'PACIENTE') RETURNING id", Long.class);
+        String insertar = "INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, referencia_id) VALUES (?, ?, 't', 'm', ?)";
+
+        jdbc.update(insertar, usuario, "PLAN", 39L);
+        jdbc.update(insertar, usuario, "PROGRESO", null);
+        assertThatThrownBy(() -> jdbc.update(insertar, usuario, "OTRO", null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        assertThat(consultorio).isPositive();
     }
 
     private int contar(String tabla) {

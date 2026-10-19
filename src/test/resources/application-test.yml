@@ -15,6 +15,9 @@ nutrisaas:
     secreto: secreto-de-prueba-no-usar-fuera-de-tests
   auth:
     cookie-segura: false
+  progreso-semanal:
+    # Las pruebas llaman al servicio directamente; el temporizador no debe correr solo.
+    activado: false
   recordatorios:
     # Las pruebas llaman a la tarea directamente; el temporizador no debe correr solo.
     activado: false

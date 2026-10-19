@@ -15,7 +15,7 @@ public record InicioPacienteResponse(
         @Schema(description = "Nula si no hay una cita pendiente") ProximaCita proximaCita,
         @Schema(description = "Nulo si el paciente no tiene un plan vigente") MenuDeHoy menuHoy,
         @Schema(description = "Nulo si no hay ningún peso registrado") UltimoPeso ultimoPeso,
-        @Schema(description = "0 hasta que existan las notificaciones (HU-28)", example = "0") long avisosSinLeer) {
+        @Schema(description = "Avisos de la bandeja que el paciente no ha leído", example = "2") long avisosSinLeer) {
 
     public record ProximaCita(
             @Schema(example = "2027-03-18T16:00:00Z") Instant inicio,
