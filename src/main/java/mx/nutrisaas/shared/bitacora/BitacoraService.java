@@ -1,5 +1,7 @@
 package mx.nutrisaas.shared.bitacora;
 
+import java.time.Instant;
+
 /**
  * Registro de accesos (NOM-024 y LFPDPPP). Solo guarda identificadores,
  * nunca datos personales.
@@ -35,4 +37,17 @@ public interface BitacoraService {
             Long consultorioId,
             String recurso,
             Long recursoId);
+
+    /**
+     * Registra solo si el usuario no tiene ya esa acción desde {@code desde} (por ejemplo, el inicio del día en la
+     * zona del consultorio): para consultas frecuentes que no deben llenar la bitácora. La verificación y el
+     * INSERT son una sola sentencia; dos peticiones simultáneas podrían duplicar el registro, lo cual es tolerable.
+     */
+    void registrarUnaVezDesde(
+            AccionBitacora accion,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId,
+            Instant desde);
 }

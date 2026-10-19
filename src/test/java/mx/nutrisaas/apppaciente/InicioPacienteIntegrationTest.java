@@ -18,6 +18,7 @@ import mx.nutrisaas.support.ClienteApi.Sesion;
 import mx.nutrisaas.support.ClientePaciente;
 import mx.nutrisaas.support.ClientePaciente.SesionPaciente;
 import mx.nutrisaas.support.EnviadorCorreoDePrueba;
+import mx.nutrisaas.support.PlanDeAna;
 import mx.nutrisaas.support.PruebaDeIntegracion;
 import mx.nutrisaas.support.RelojFijoConfig;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,7 @@ class InicioPacienteIntegrationTest {
     private final JdbcTemplate jdbc;
     private final ClienteApi api;
     private final ClientePaciente cliente;
+    private final PlanDeAna planDeAna;
 
     @Autowired
     InicioPacienteIntegrationTest(MockMvc mockMvc, ObjectMapper json, JdbcTemplate jdbc, EnviadorCorreoDePrueba correo) {
@@ -47,6 +49,7 @@ class InicioPacienteIntegrationTest {
         this.jdbc = jdbc;
         this.api = new ClienteApi(mockMvc, json);
         this.cliente = new ClientePaciente(mockMvc, json, correo);
+        this.planDeAna = new PlanDeAna(mockMvc, json, jdbc);
     }
 
     // ---------- datos de partida ----------
@@ -77,57 +80,9 @@ class InicioPacienteIntegrationTest {
                 nutriologo.consultorioId(), pacienteId, fecha, peso);
     }
 
-    private short subgrupo(String nombre) {
-        return jdbc.queryForObject("SELECT id FROM subgrupos_alimento WHERE nombre = ?", Short.class, nombre);
-    }
-
-    private Long alimento(String nombre) {
-        return jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = ? AND consultorio_id IS NULL", Long.class, nombre);
-    }
-
-    /** La distribución de Ana (1,607.5 kcal): desayuno 440, colación matutina 130, comida 550, vespertina 117.5 y cena 370. */
-    private List<Map<String, Object>> celdasDeAna() {
-        String[] tiempos = {"DESAYUNO", "COLACION_MATUTINA", "COMIDA", "COLACION_VESPERTINA", "CENA"};
-        Object[][] filas = {
-            {"Verduras", 1, 0, 2, 0, 1}, {"Frutas", 1, 1, 0, 0, 0}, {"Cereales sin grasa", 2, 0, 3, 0, 2},
-            {"Leguminosas", 0, 0, 1, 0, 0}, {"Muy bajo aporte de grasa", 0, 0, 2, 0, 1},
-            {"Moderado aporte de grasa", 1, 0, 0, 0, 1}, {"Leche descremada", 1, 0, 0, 0.5, 0},
-            {"Aceites y grasas sin proteína", 1, 0, 2, 0, 2}, {"Aceites y grasas con proteína", 0, 1, 0, 1, 0}
-        };
-        List<Map<String, Object>> celdas = new ArrayList<>();
-        for (Object[] fila : filas) {
-            for (int i = 0; i < tiempos.length; i++) {
-                celdas.add(Map.of("tiempoComida", tiempos[i], "subgrupoId", subgrupo((String) fila[0]),
-                        "equivalentes", ((Number) fila[i + 1]).doubleValue()));
-            }
-        }
-        return celdas;
-    }
-
-    private Map<String, Object> elemento(int dia, String tiempo, String alimento, double equivalentes) {
-        return Map.of("diaSemana", dia, "tiempoComida", tiempo, "alimentoId", alimento(alimento), "equivalentes", equivalentes);
-    }
-
     /** «Plan febrero 2027» de 1,600 kcal, vigente desde el 16/02/2027, con el menú del lunes y del martes. */
     private void planVigenteDeAna(Sesion nutriologo, Long ana) throws Exception {
-        String cuerpo = enviar(post("/api/pacientes/" + ana + "/planes"), nutriologo, Map.of("nombre", "Plan febrero 2027"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        Long plan = ((Number) JsonPath.read(cuerpo, "$.id")).longValue();
-        enviar(put("/api/planes/" + plan), nutriologo, Map.of(
-                        "nombre", "Plan febrero 2027", "formulaGeb", "MIFFLIN_ST_JEOR", "factorActividad", 1.55,
-                        "kcalObjetivo", 1600, "proteinaPct", 20, "lipidosPct", 30))
-                .andExpect(status().isOk());
-        enviar(put("/api/planes/" + plan + "/distribucion"), nutriologo, Map.of("celdas", celdasDeAna())).andExpect(status().isOk());
-        enviar(put("/api/planes/" + plan + "/menu"), nutriologo, Map.of("elementos", List.of(
-                        elemento(1, "DESAYUNO", "Huevo entero", 1),
-                        elemento(1, "DESAYUNO", "Tortilla de maíz", 2),
-                        elemento(1, "DESAYUNO", "Jitomate", 1),
-                        elemento(1, "COLACION_MATUTINA", "Manzana", 1),
-                        elemento(1, "COLACION_MATUTINA", "Almendras", 1),
-                        elemento(2, "COMIDA", "Frijoles cocidos", 1))))
-                .andExpect(status().isOk());
-        enviar(post("/api/planes/" + plan + "/activar"), nutriologo, Map.of("desde", "2027-03-15")).andExpect(status().isOk());
-        jdbc.update("UPDATE planes_alimentacion SET vigente_desde = '2027-02-16' WHERE id = ?", plan);
+        planDeAna.crearVigente(nutriologo, ana, "Plan febrero 2027", "2027-03-15", "2027-02-16");
     }
 
     private void insertarCita(Sesion nutriologo, Long pacienteId, Long nutriologoId, String inicio, String fin, String estado) {
@@ -212,7 +167,7 @@ class InicioPacienteIntegrationTest {
                 .andExpect(jsonPath("$.menuHoy.tiempos[0].tiempoComida").value("DESAYUNO"))
                 .andExpect(jsonPath("$.menuHoy.tiempos[0].nombre").value("Desayuno"))
                 .andExpect(jsonPath("$.menuHoy.tiempos[0].kcal").value(440.0))
-                .andExpect(jsonPath("$.menuHoy.tiempos[0].resumen").value("Huevo entero, Jitomate y Tortilla de maíz"))
+                .andExpect(jsonPath("$.menuHoy.tiempos[0].resumen").value("Huevo entero, Jitomate, Leche descremada y Tortilla de maíz"))
                 .andExpect(jsonPath("$.menuHoy.tiempos[1].tiempoComida").value("COLACION_MATUTINA"))
                 .andExpect(jsonPath("$.menuHoy.tiempos[1].kcal").value(130.0))
                 .andExpect(jsonPath("$.menuHoy.tiempos[1].resumen").value("Almendras y Manzana"))
