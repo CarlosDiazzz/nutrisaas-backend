@@ -121,4 +121,10 @@ public class ConsultaServiceImpl implements ConsultaService {
     private static String limpiar(String texto) {
         return texto == null || texto.isBlank() ? null : texto.trim();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<Consulta> ultimaDelPaciente(Long consultorioId, Long pacienteId) {
+        return consultas.findFirstByPacienteIdAndConsultorioIdOrderByFechaDesc(pacienteId, consultorioId);
+    }
 }

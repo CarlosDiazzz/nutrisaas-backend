@@ -1,9 +1,11 @@
 package mx.nutrisaas.agenda.repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import mx.nutrisaas.agenda.domain.Cita;
+import mx.nutrisaas.agenda.domain.EstadoCita;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -46,6 +48,14 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
             @Param("inicio") Instant inicio,
             @Param("fin") Instant fin,
             @Param("excluirId") Long excluirId);
+
+    /** La primera cita del paciente con alguno de los estados que no ha terminado antes de {@code ahora}. */
+    Optional<Cita> findFirstByConsultorioIdAndPacienteIdAndEstadoInAndFinAfterOrderByInicio(
+            Long consultorioId, Long pacienteId, Collection<EstadoCita> estados, Instant ahora);
+
+    /** La cita más reciente del paciente (cualquier estado menos cancelada), para saber quién lo atiende. */
+    Optional<Cita> findFirstByConsultorioIdAndPacienteIdAndEstadoNotOrderByInicioDesc(
+            Long consultorioId, Long pacienteId, EstadoCita excluido);
 
     long countByConsultorioIdAndRecordatorioEnviadoEnGreaterThanEqualAndRecordatorioEnviadoEnLessThan(
             Long consultorioId, Instant desde, Instant hasta);

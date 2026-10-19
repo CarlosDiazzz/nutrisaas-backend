@@ -10,4 +10,6 @@ public interface NutriologoRepository extends JpaRepository<Nutriologo, Long> {
     List<Nutriologo> findByConsultorioIdOrderByPrimerApellidoAscNombreAsc(Long consultorioId);
 
     Optional<Nutriologo> findByUsuarioIdAndConsultorioId(Long usuarioId, Long consultorioId);
+
+    Optional<Nutriologo> findFirstByConsultorioIdAndEsResponsableTrue(Long consultorioId);
 }

@@ -2,6 +2,8 @@ package mx.nutrisaas.planes.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
+import mx.nutrisaas.planes.domain.PlanAlimentacion;
 import mx.nutrisaas.planes.dto.DistribucionRequest;
 import mx.nutrisaas.planes.dto.DistribucionResponse;
 import mx.nutrisaas.planes.dto.PlanCrearRequest;
@@ -38,4 +40,10 @@ public interface PlanService {
      * Se reintenta ante deadlocks; la restricción {@code planes_un_vigente} cubre las carreras (409).
      */
     PlanResponse activar(Long id, LocalDate desde);
+
+    /**
+     * El plan que rige el día {@code hoy} para el paciente, si lo hay. Opera con el consultorio dado, sin
+     * {@code TenantContext}; {@code hoy} ya viene en la zona horaria del consultorio.
+     */
+    Optional<PlanAlimentacion> vigenteDelPaciente(Long consultorioId, Long pacienteId, LocalDate hoy);
 }

@@ -22,6 +22,16 @@ public interface PlanRepository extends JpaRepository<PlanAlimentacion, Long> {
     List<PlanAlimentacion> listarDelPaciente(
             @Param("pacienteId") Long pacienteId, @Param("consultorioId") Long consultorioId);
 
+    /** El plan que rige el día {@code hoy} (a lo más uno: lo garantiza la restricción {@code planes_un_vigente}). */
+    @Query("""
+            select p from PlanAlimentacion p
+            where p.pacienteId = :pacienteId and p.consultorioId = :consultorioId
+              and p.vigenteDesde <= :hoy and (p.vigenteHasta is null or p.vigenteHasta >= :hoy)""")
+    Optional<PlanAlimentacion> buscarVigente(
+            @Param("pacienteId") Long pacienteId,
+            @Param("consultorioId") Long consultorioId,
+            @Param("hoy") LocalDate hoy);
+
     /**
      * Planes vigentes o programados del paciente que siguen rigiendo en {@code desde} o después, bloqueados con
      * {@code SELECT … FOR UPDATE}: dos activaciones simultáneas no pueden cerrar el mismo plan a la vez.
