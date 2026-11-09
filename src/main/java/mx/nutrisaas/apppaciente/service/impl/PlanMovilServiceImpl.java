@@ -71,7 +71,7 @@ public class PlanMovilServiceImpl implements PlanMovilService {
     @Override
     @Transactional(readOnly = true)
     public PlanMovilResponse obtenerPlanVigente() {
-        Paciente paciente = PacienteActual.obtener(cuentas);
+        Paciente paciente = cuentas.obtenerActivo(TenantContext.consultorioIdActual(), TenantContext.pacienteIdActual());
         ZoneId zona = consultorios.zonaHorariaActual();
         LocalDate hoy = consultorios.hoy();
         PlanAlimentacion plan = planes.vigenteDelPaciente(paciente.getConsultorioId(), paciente.getId(), hoy).orElse(null);

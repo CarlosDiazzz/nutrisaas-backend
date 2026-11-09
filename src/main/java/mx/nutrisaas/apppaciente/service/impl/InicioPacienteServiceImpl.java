@@ -76,7 +76,7 @@ public class InicioPacienteServiceImpl implements InicioPacienteService {
     @Override
     @Transactional(readOnly = true)
     public InicioPacienteResponse obtenerInicio() {
-        Paciente paciente = PacienteActual.obtener(cuentas);
+        Paciente paciente = cuentas.obtenerActivo(TenantContext.consultorioIdActual(), TenantContext.pacienteIdActual());
         Consultorio consultorio = consultorios.obtener(paciente.getConsultorioId());
         ZoneId zona = ZoneId.of(consultorio.getZonaHoraria());
         // "Hoy" es el día en la zona del consultorio, no el del teléfono ni el del servidor.

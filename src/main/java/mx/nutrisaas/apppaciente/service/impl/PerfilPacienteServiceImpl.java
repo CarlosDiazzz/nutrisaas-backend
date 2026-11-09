@@ -46,7 +46,7 @@ public class PerfilPacienteServiceImpl implements PerfilPacienteService {
     @Transactional(readOnly = true)
     public YoResponse obtenerYo() {
         Long consultorioId = TenantContext.consultorioIdActual();
-        Paciente paciente = PacienteActual.obtener(cuentas);
+        Paciente paciente = cuentas.obtenerActivo(TenantContext.consultorioIdActual(), TenantContext.pacienteIdActual());
         Consultorio consultorio = consultorios.obtener(consultorioId);
         return new YoResponse(
                 new YoResponse.Paciente(
