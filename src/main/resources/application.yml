@@ -114,7 +114,7 @@ nutrisaas:
     # A donde llegan las solicitudes de cambio de plan de los nutriólogos.
     correo-pagos: ${PAGOS_CORREO:pagos@nutrisaas.mx}
     # Texto que ve el nutriólogo en «¿Cómo pagar?». Los datos bancarios reales van solo en el .env del servidor.
-    instrucciones-pago: ${PAGOS_INSTRUCCIONES:Realiza una transferencia SPEI a la cuenta de NutriSaaS y envía tu comprobante a pagos@nutrisaas.mx indicando el nombre de tu consultorio.}
+    instrucciones-pago: ${PAGOS_INSTRUCCIONES:Transfiere a la cuenta CLABE de NutriSaaS y envía el comprobante a pagos@nutrisaas.mx. El administrador registrará el pago y extenderá tu periodo.}
   recordatorios:
     # La tarea se ejecuta al inicio de cada hora y avisa de las citas de las próximas 24 horas.
     activado: true

@@ -414,7 +414,7 @@ class SuscripcionIntegrationTest {
         assertThat(primero).hasSize(1);
         assertThat(primero.get(0).asunto()).isEqualTo("Tu suscripción de NutriSaaS vence en 7 días");
         assertThat(primero.get(0).cuerpoHtml())
-                .contains("Hola", "Laura", "Básico", "sábado 14 de noviembre de 2026", "/nutriologo/consultorio?tab=suscripcion", "transferencia SPEI")
+                .contains("Hola", "Laura", "Básico", "sábado 14 de noviembre de 2026", "/nutriologo/consultorio?tab=suscripcion", "cuenta CLABE de NutriSaaS")
                 .doesNotContain("periodo de prueba");
 
         // Correr la tarea otra vez el mismo día no duplica el correo.
