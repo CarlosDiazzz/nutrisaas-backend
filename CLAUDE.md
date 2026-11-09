@@ -28,3 +28,4 @@ API REST Spring Boot 3 / Java 17 de NutriSaaS (SaaS de gestión nutricional mult
 - Editar una migración ya aplicada (todo cambio de esquema es una migración nueva)
 - Mapear columnas generadas (`rol`, `usuario_rol`) como insertables, o usar `Date`/`Timestamp` en lugar de `Instant`/`LocalDate`
 - Exponer al cliente el nombre de una restricción o el SQL de un error de base de datos
+- Fusionar un PR con el CI en rojo (si falla, se arregla en la misma rama)
