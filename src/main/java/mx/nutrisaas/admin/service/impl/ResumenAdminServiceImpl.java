@@ -66,7 +66,7 @@ public class ResumenAdminServiceImpl implements ResumenAdminService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         List<Fila> porVencer = filas.stream().filter(f -> POR_VENCER.contains(f.estado().situacion())).toList();
         List<Fila> requieren = filas.stream()
-                .filter(f -> POR_VENCER.contains(f.estado().situacion()) || SIN_ESCRITURA.contains(f.estado().situacion()))
+                .filter(f -> ConsultoriosAdminServiceImpl.REQUIEREN_ATENCION.contains(f.estado().situacion()))
                 .sorted(Comparator.comparing((Fila f) -> f.estado().vence(), Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(f -> f.datos().nombre()))
                 .toList();

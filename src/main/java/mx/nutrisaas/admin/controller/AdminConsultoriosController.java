@@ -44,14 +44,15 @@ public class AdminConsultoriosController {
     @Operation(
             summary = "Lista de consultorios",
             description = "Paginada, con situación, nutriólogos, pacientes activos y fecha de vencimiento. `q` busca en el "
-                    + "consultorio y en su responsable. El «vence» va vacío si el consultorio está suspendido.")
+                    + "consultorio y en su responsable; `atencion=true` deja solo los que requieren atención (por vencer, vencidos y suspendidos), por fecha de vencimiento. El «vence» va vacío si el consultorio está suspendido.")
     public PaginaResponse<ConsultorioAdminResumen> listar(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) SituacionSuscripcion situacion,
             @RequestParam(required = false) Short planId,
+            @RequestParam(defaultValue = "false") boolean atencion,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
-        return servicio.listar(q, situacion, planId, page, size);
+        return servicio.listar(q, situacion, planId, atencion, page, size);
     }
 
     @GetMapping("/{id}")

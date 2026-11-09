@@ -257,6 +257,18 @@ class AdminPanelIntegrationTest {
     }
 
     @Test
+    void conAtencionLaListaDeberiaMostrarSoloLosQueRequierenAtencionEnElOrdenDelPanel() throws Exception {
+        comoAdmin(get("/api/admin/consultorios?atencion=true"))
+                .andExpect(jsonPath("$.totalElementos").value(4))
+                .andExpect(jsonPath("$.contenido[*].nombre", containsInRelativeOrder(
+                        "NutriFit Huatulco", "Nutrición Integral Mitla", "Consultorio Vida Sana", "Bienestar Etla")));
+        // Se combina con los demás filtros.
+        comoAdmin(get("/api/admin/consultorios?atencion=true&situacion=POR_VENCER"))
+                .andExpect(jsonPath("$.contenido[*].nombre", containsInAnyOrder("Consultorio Vida Sana")));
+        comoAdmin(get("/api/admin/consultorios?atencion=false")).andExpect(jsonPath("$.totalElementos").value(6));
+    }
+
+    @Test
     void laBusquedaDeberiaEncontrarPorConsultorioPorResponsableYPorCorreoSinImportarMayusculasNiAcentos() throws Exception {
         comoAdmin(get("/api/admin/consultorios?q=nutricion"))
                 .andExpect(jsonPath("$.contenido[*].nombre", containsInAnyOrder("Nutrición Integral Mitla")));

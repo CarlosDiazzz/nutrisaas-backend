@@ -13,8 +13,13 @@ import mx.nutrisaas.suscripciones.domain.SituacionSuscripcion;
 /** Lo que el administrador ve y hace con cada consultorio. Nunca toca datos de pacientes. */
 public interface ConsultoriosAdminService {
 
-    /** Lista paginada. {@code texto} busca en el nombre del consultorio y en el nombre o correo de su responsable. */
-    PaginaResponse<ConsultorioAdminResumen> listar(String texto, SituacionSuscripcion situacion, Short planId, int pagina, int tamano);
+    /**
+     * Lista paginada. {@code texto} busca en el nombre del consultorio y en el nombre o correo de su responsable.
+     * Con {@code soloAtencion} muestra únicamente los que requieren atención (por vencer, vencidos y suspendidos),
+     * ordenados por la fecha en que vencen, igual que en el panel.
+     */
+    PaginaResponse<ConsultorioAdminResumen> listar(
+            String texto, SituacionSuscripcion situacion, Short planId, boolean soloAtencion, int pagina, int tamano);
 
     ConsultorioAdminDetalle detalle(Long consultorioId);
 

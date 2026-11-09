@@ -7,8 +7,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import mx.nutrisaas.admin.dto.CambioPlanRequest;
 import mx.nutrisaas.admin.dto.ConsultorioAdminDetalle;
 import mx.nutrisaas.admin.dto.ConsultorioAdminResumen;
@@ -52,6 +54,12 @@ public class ConsultoriosAdminServiceImpl implements ConsultoriosAdminService {
     private static final String RECURSO_SUSCRIPCION = "SUSCRIPCION";
     private static final String RECURSO_CONSULTORIO = "CONSULTORIO";
     private static final int DIAS_DE_LA_SEMANA = 7;
+    /** Lo que el panel muestra en «Requieren atención»: por vencer, vencidos y suspendidos. */
+    static final Set<SituacionSuscripcion> REQUIEREN_ATENCION = EnumSet.of(
+            SituacionSuscripcion.POR_VENCER,
+            SituacionSuscripcion.PRUEBA_POR_VENCER,
+            SituacionSuscripcion.VENCIDA,
+            SituacionSuscripcion.SUSPENDIDO);
 
     private final SituacionesAdmin situaciones;
     private final GestionSuscripcionService suscripciones;
@@ -108,13 +116,18 @@ public class ConsultoriosAdminServiceImpl implements ConsultoriosAdminService {
     @Override
     @Transactional(readOnly = true)
     public PaginaResponse<ConsultorioAdminResumen> listar(
-            String texto, SituacionSuscripcion situacion, Short planId, int pagina, int tamano) {
+            String texto, SituacionSuscripcion situacion, Short planId, boolean soloAtencion, int pagina, int tamano) {
         String buscado = normalizar(texto);
+        Comparator<Fila> orden = soloAtencion
+                ? Comparator.comparing((Fila f) -> f.estado().vence(), Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(f -> normalizar(f.datos().nombre()))
+                : Comparator.comparing(f -> normalizar(f.datos().nombre()));
         List<ConsultorioAdminResumen> filtrados = situaciones.todos().stream()
+                .filter(f -> !soloAtencion || REQUIEREN_ATENCION.contains(f.estado().situacion()))
                 .filter(f -> situacion == null || f.estado().situacion() == situacion)
                 .filter(f -> planId == null || planId.equals(f.estado().planId()))
                 .filter(f -> buscado.isEmpty() || coincide(f.datos(), buscado))
-                .sorted(Comparator.comparing(f -> normalizar(f.datos().nombre())))
+                .sorted(orden)
                 .map(ConsultoriosAdminServiceImpl::aResumen)
                 .toList();
         return PaginaResponse.deLista(filtrados, pagina, tamano);
