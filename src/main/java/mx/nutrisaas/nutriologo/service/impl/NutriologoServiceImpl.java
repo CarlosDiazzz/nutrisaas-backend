@@ -96,4 +96,12 @@ public class NutriologoServiceImpl implements NutriologoService {
     private static String limpiar(String texto) {
         return texto == null || texto.isBlank() ? null : texto.trim();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> usuarioIdsDelConsultorio(Long consultorioId) {
+        return repositorio.findByConsultorioIdOrderByPrimerApellidoAscNombreAsc(consultorioId).stream()
+                .map(Nutriologo::getUsuarioId)
+                .toList();
+    }
 }

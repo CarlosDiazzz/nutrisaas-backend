@@ -39,6 +39,7 @@ class SoloLecturaEnTodasLasRutasIntegrationTest {
     private static final Set<HttpMethod> ESCRITURA = Set.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE);
     private static final String PREFIJO_AUTH = "/api/auth/";
     private static final String PREFIJO_PACIENTE = "/api/paciente/";
+    private static final String PREFIJO_ADMIN = "/api/admin/";
     private static final String PREFIJO_SUSCRIPCION = "/api/suscripcion";
 
     private final MockMvc mockMvc;
@@ -64,7 +65,7 @@ class SoloLecturaEnTodasLasRutasIntegrationTest {
         }
     }
 
-    /** Rutas del personal: todo lo que no es de autenticación ni de la app del paciente. */
+    /** Rutas del nutriólogo: todo lo que no es de autenticación, de la app del paciente ni del administrador. */
     private List<Ruta> rutasDelNutriologo() {
         List<Ruta> rutas = new ArrayList<>();
         for (var entrada : mapeos.getHandlerMethods().entrySet()) {
@@ -77,7 +78,7 @@ class SoloLecturaEnTodasLasRutasIntegrationTest {
             var metodos = info.getMethodsCondition().getMethods();
             for (String patron : info.getPathPatternsCondition().getPatternValues()) {
                 String ruta = patron.replaceAll("\\{[^}]+}", "1");
-                if (ruta.startsWith(PREFIJO_AUTH) || ruta.startsWith(PREFIJO_PACIENTE)) {
+                if (ruta.startsWith(PREFIJO_AUTH) || ruta.startsWith(PREFIJO_PACIENTE) || ruta.startsWith(PREFIJO_ADMIN)) {
                     continue;
                 }
                 if (metodos.isEmpty()) {

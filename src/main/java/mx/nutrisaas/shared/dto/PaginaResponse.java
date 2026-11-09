@@ -24,4 +24,12 @@ public record PaginaResponse<T>(
                 pagina.getTotalElements(),
                 pagina.getTotalPages());
     }
+
+    /** Pagina una lista que ya está completa en memoria (listados cuyos filtros se calculan, no se consultan). */
+    public static <T> PaginaResponse<T> deLista(List<T> todos, int pagina, int tamano) {
+        int desde = (int) Math.min((long) pagina * tamano, todos.size());
+        int hasta = Math.min(desde + tamano, todos.size());
+        int totalPaginas = (int) Math.ceil(todos.size() / (double) tamano);
+        return new PaginaResponse<>(todos.subList(desde, hasta), pagina, tamano, todos.size(), totalPaginas);
+    }
 }

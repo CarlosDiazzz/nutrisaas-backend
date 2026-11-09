@@ -76,7 +76,7 @@ public class AuthController {
     }
 
     @GetMapping("/yo")
-    @PreAuthorize("hasRole('NUTRIOLOGO')")
+    @PreAuthorize("hasAnyRole('NUTRIOLOGO', 'ADMIN')")
     @Operation(summary = "Datos del usuario autenticado y de su consultorio")
     public UsuarioResponse obtenerUsuarioActual() {
         return servicio.obtenerUsuarioActual();

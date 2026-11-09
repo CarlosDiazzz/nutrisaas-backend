@@ -107,7 +107,7 @@ public class SuscripcionServiceImpl implements SuscripcionService {
                                 estado.maxPacientes(),
                                 estado.maxNutriologos())
                         : null,
-                estado.inicio() == null ? null : new SuscripcionResponse.Periodo(estado.inicio(), estado.vence(), estado.esPrueba()),
+                estado.inicio() == null ? null : new SuscripcionResponse.Periodo(estado.inicio(), estado.venceElPeriodo(), estado.esPrueba()),
                 new SuscripcionResponse.Uso(pacientes.contarActivos(), estado.maxPacientes()),
                 new SuscripcionResponse.Uso(nutriologosActivos, estado.maxNutriologos()),
                 estado.vence() == null || !estado.tienePlan()
@@ -145,12 +145,13 @@ public class SuscripcionServiceImpl implements SuscripcionService {
                 estado.planNombre() == null ? "Sin plan" : estado.planNombre(),
                 solicitado.getNombre(),
                 solicitud.comentario())));
-        bitacora.registrarAlConfirmar(
+        bitacora.registrarConDetalle(
                 AccionBitacora.SOLICITUD_CAMBIO_PLAN,
                 ResultadoBitacora.EXITO,
                 TenantContext.usuarioIdActual(),
                 consultorioId,
                 RECURSO_PLAN,
-                solicitado.getId().longValue());
+                solicitado.getId().longValue(),
+                "Solicita el plan %s (actual: %s)".formatted(solicitado.getNombre(), estado.planNombre() == null ? "ninguno" : estado.planNombre()));
     }
 }

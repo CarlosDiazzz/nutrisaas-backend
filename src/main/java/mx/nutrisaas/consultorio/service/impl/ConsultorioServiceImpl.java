@@ -65,6 +65,18 @@ public class ConsultorioServiceImpl implements ConsultorioService {
     }
 
     @Override
+    @Transactional
+    public void suspender(Long consultorioId) {
+        obtener(consultorioId).suspender();
+    }
+
+    @Override
+    @Transactional
+    public void reactivar(Long consultorioId) {
+        obtener(consultorioId).reactivar();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<Consultorio> listarTodos() {
         return consultorios.findAll();
