@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
 import mx.nutrisaas.agenda.domain.Cita;
 import mx.nutrisaas.agenda.domain.EstadoCita;
 import mx.nutrisaas.agenda.dto.CambioDeEstado;
@@ -191,5 +193,19 @@ public class AgendaServiceImpl implements AgendaService {
 
     private static String limpiar(String texto) {
         return texto == null || texto.isBlank() ? null : texto.trim();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Cita> proximaDelPaciente(Long consultorioId, Long pacienteId, Instant ahora) {
+        return citas.findFirstByConsultorioIdAndPacienteIdAndEstadoInAndFinAfterOrderByInicio(
+                consultorioId, pacienteId, EnumSet.of(EstadoCita.PROGRAMADA, EstadoCita.CONFIRMADA), ahora);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Cita> ultimaDelPaciente(Long consultorioId, Long pacienteId) {
+        return citas.findFirstByConsultorioIdAndPacienteIdAndEstadoNotOrderByInicioDesc(
+                consultorioId, pacienteId, EstadoCita.CANCELADA);
     }
 }

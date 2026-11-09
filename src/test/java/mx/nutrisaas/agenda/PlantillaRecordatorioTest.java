@@ -31,7 +31,7 @@ class PlantillaRecordatorioTest {
     private static CitaPorRecordar cita(String paciente, String direccion, String telefono) {
         return new CitaPorRecordar(
                 1L, INICIO, FIN, paciente, "ana.lopez@correo.com", "NutriSalud", "America/Mexico_City",
-                telefono, direccion, "Laura Méndez Torres");
+                telefono, direccion, "Laura Méndez Torres", null);
     }
 
     @Test
@@ -63,7 +63,7 @@ class PlantillaRecordatorioTest {
         // 02:00Z del 2 de marzo todavía es el 1 de marzo (20:00) en México.
         CitaPorRecordar tarde = new CitaPorRecordar(
                 1L, Instant.parse("2027-03-02T02:00:00Z"), Instant.parse("2027-03-02T02:45:00Z"), "Ana",
-                "ana@correo.com", "NutriSalud", "America/Mexico_City", null, null, "Laura");
+                "ana@correo.com", "NutriSalud", "America/Mexico_City", null, null, "Laura", null);
 
         assertThat(plantilla.armar(tarde, Instant.parse("2027-03-01T14:00:00Z")).asunto()).endsWith("de hoy");
     }

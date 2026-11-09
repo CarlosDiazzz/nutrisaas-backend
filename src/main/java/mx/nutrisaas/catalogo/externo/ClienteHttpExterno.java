@@ -20,7 +20,11 @@ final class ClienteHttpExterno {
 
     /** Cliente con el mismo tiempo máximo para conectar y para esperar la respuesta (5 s por defecto). */
     static RestClient crear(String urlBase, int tiempoMaximoMs) {
-        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(tiempoMaximoMs)).build();
+        // HTTP/1.1: con la negociación a HTTP/2 (h2c) contra el servidor simulado, un arranque en frío agotaba el tiempo.
+        HttpClient http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofMillis(tiempoMaximoMs))
+                .build();
         JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(http);
         fabrica.setReadTimeout(Duration.ofMillis(tiempoMaximoMs));
         return RestClient.builder().baseUrl(urlBase).requestFactory(fabrica).build();

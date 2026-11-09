@@ -2,6 +2,8 @@ package mx.nutrisaas.agenda.service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import mx.nutrisaas.agenda.domain.Cita;
 import mx.nutrisaas.agenda.dto.CambioDeEstado;
 import mx.nutrisaas.agenda.dto.CitaReprogramarRequest;
 import mx.nutrisaas.agenda.dto.CitaRequest;
@@ -27,4 +29,13 @@ public interface AgendaService {
 
     /** Recordatorios enviados en el consultorio durante [desde, hasta). */
     long contarRecordatoriosEnviados(Instant desde, Instant hasta);
+
+    /**
+     * La próxima cita del paciente que sigue programada o confirmada y no ha terminado a las {@code ahora}. Opera
+     * con el consultorio dado, sin {@code TenantContext}: la usa la app del paciente.
+     */
+    Optional<Cita> proximaDelPaciente(Long consultorioId, Long pacienteId, Instant ahora);
+
+    /** La cita más reciente del paciente que no se canceló, para saber qué nutriólogo lo atiende. */
+    Optional<Cita> ultimaDelPaciente(Long consultorioId, Long pacienteId);
 }

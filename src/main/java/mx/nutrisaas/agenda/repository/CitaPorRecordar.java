@@ -2,7 +2,7 @@ package mx.nutrisaas.agenda.repository;
 
 import java.time.Instant;
 
-/** Cita pendiente de recordatorio con los datos que necesita el correo. */
+/** Cita pendiente de recordatorio con los datos del correo y de la notificación; {@code pacienteUsuarioId} es nulo sin cuenta móvil. */
 public record CitaPorRecordar(
         Long id,
         Instant inicio,
@@ -13,4 +13,5 @@ public record CitaPorRecordar(
         String zonaHoraria,
         String telefono,
         String direccion,
-        String nutriologo) {}
+        String nutriologo,
+        Long pacienteUsuarioId) {}

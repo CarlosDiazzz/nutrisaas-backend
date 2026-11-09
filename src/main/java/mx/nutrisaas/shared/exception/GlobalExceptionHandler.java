@@ -87,6 +87,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return crearProblema(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), "no-autenticado");
     }
 
+    @ExceptionHandler(SolicitudInvalidaException.class)
+    public ProblemDetail manejarSolicitudInvalida(SolicitudInvalidaException ex) {
+        return crearProblema(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage(), "solicitud-invalida");
+    }
+
+    @ExceptionHandler(DemasiadasPeticionesException.class)
+    public ProblemDetail manejarDemasiadasPeticiones(DemasiadasPeticionesException ex) {
+        return crearProblema(
+                HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos", ex.getMessage(), "demasiados-intentos");
+    }
+
+    @ExceptionHandler(RolNoPermitidoException.class)
+    public ProblemDetail manejarRolNoPermitido(RolNoPermitidoException ex) {
+        return crearProblema(HttpStatus.FORBIDDEN, "Acceso denegado", ex.getMessage(), "rol-no-permitido");
+    }
+
     @ExceptionHandler(CalculoInvalidoException.class)
     public ProblemDetail manejarCalculoInvalido(CalculoInvalidoException ex) {
         return crearProblema(HttpStatus.BAD_REQUEST, "Cálculo no válido", ex.getMessage(), "calculo-invalido");

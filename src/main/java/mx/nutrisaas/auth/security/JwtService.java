@@ -17,7 +17,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Emite y valida el JWT de acceso (HS256, 15 minutos).
- * Claims: {@code sub} (id de usuario), {@code rol}, {@code consultorioId} y {@code nombre}.
+ * Claims: {@code sub} (id de usuario), {@code rol}, {@code consultorioId}, {@code nombre} y, en las
+ * cuentas de paciente, {@code pacienteId}.
  */
 @Service
 public class JwtService {
@@ -25,6 +26,7 @@ public class JwtService {
     private static final String CLAIM_ROL = "rol";
     private static final String CLAIM_CONSULTORIO = "consultorioId";
     private static final String CLAIM_NOMBRE = "nombre";
+    private static final String CLAIM_PACIENTE = "pacienteId";
 
     private final SecretKey clave;
     private final Duration duracion;
@@ -47,6 +49,7 @@ public class JwtService {
                 .claim(CLAIM_ROL, usuario.rol())
                 .claim(CLAIM_CONSULTORIO, usuario.consultorioId())
                 .claim(CLAIM_NOMBRE, usuario.nombre())
+                .claim(CLAIM_PACIENTE, usuario.pacienteId())
                 .issuedAt(Date.from(ahora))
                 .expiration(Date.from(ahora.plus(duracion)))
                 .signWith(clave)
@@ -63,11 +66,13 @@ public class JwtService {
                     .parseSignedClaims(token)
                     .getPayload();
             Number consultorio = claims.get(CLAIM_CONSULTORIO, Number.class);
+            Number paciente = claims.get(CLAIM_PACIENTE, Number.class);
             return Optional.of(new UsuarioAutenticado(
                     Long.valueOf(claims.getSubject()),
                     claims.get(CLAIM_ROL, String.class),
                     consultorio == null ? null : consultorio.longValue(),
-                    claims.get(CLAIM_NOMBRE, String.class)));
+                    claims.get(CLAIM_NOMBRE, String.class),
+                    paciente == null ? null : paciente.longValue()));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }

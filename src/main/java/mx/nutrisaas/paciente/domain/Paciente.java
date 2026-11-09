@@ -50,6 +50,10 @@ public class Paciente {
     @Column(name = "email_contacto", length = 150)
     private String emailContacto;
 
+    // Cuenta de la app móvil; nula hasta que el paciente activa su invitación.
+    @Column(name = "usuario_id")
+    private Long usuarioId;
+
     @Column(name = "fecha_baja")
     private Instant fechaBaja;
 
@@ -91,6 +95,10 @@ public class Paciente {
         }
     }
 
+    public void vincularCuenta(Long usuarioId) {
+        this.usuarioId = usuarioId;
+    }
+
     public boolean estaActivo() {
         return fechaBaja == null;
     }
@@ -108,6 +116,10 @@ public class Paciente {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getUsuarioId() {
+        return usuarioId;
     }
 
     public Long getConsultorioId() {

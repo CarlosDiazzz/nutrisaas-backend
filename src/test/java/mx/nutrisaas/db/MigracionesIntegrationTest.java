@@ -22,12 +22,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1V2V2_2YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1AV3_1YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3", "3.1");
     }
 
     @Test
@@ -183,6 +183,103 @@ class MigracionesIntegrationTest {
                         consultorio))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+    }
+
+    @Test
+    void unMenuSoloDeberiaUsarAlimentosGlobalesODelMismoConsultorio() {
+        long a = crearConsultorio("Consultorio de menú A");
+        long b = crearConsultorio("Consultorio de menú B");
+        Long usuarioId = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES ('menu-aislamiento@prueba.mx', 'x', 'NUTRIOLOGO') RETURNING id",
+                Long.class);
+        jdbc.update("INSERT INTO nutriologos (usuario_id, consultorio_id, nombre, primer_apellido) VALUES (?, ?, 'N', 'P')",
+                usuarioId, a);
+        Long plan = jdbc.queryForObject(
+                "INSERT INTO planes_alimentacion (consultorio_id, nutriologo_id, nombre, formula_geb, factor_actividad, "
+                        + "kcal_objetivo, proteina_pct, lipidos_pct) "
+                        + "VALUES (?, ?, 'Plantilla', 'MIFFLIN_ST_JEOR', 1.55, 1600, 20, 30) RETURNING id",
+                Long.class, a, usuarioId);
+        insertarAlimento(a, "PROPIO", null, "Propio de A");
+        insertarAlimento(b, "PROPIO", null, "Propio de B");
+        Long global = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Manzana'", Long.class);
+        Long propioA = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Propio de A'", Long.class);
+        Long propioB = jdbc.queryForObject("SELECT id FROM alimentos WHERE nombre = 'Propio de B'", Long.class);
+        String insertar = "INSERT INTO menu_alimentos (consultorio_id, plan_id, dia_semana, tiempo_comida, alimento_id, equivalentes) "
+                + "VALUES (?, ?, 1, 'DESAYUNO', ?, 1)";
+
+        jdbc.update(insertar, a, plan, global);
+        jdbc.update(insertar, a, plan, propioA);
+        assertThatThrownBy(() -> jdbc.update(insertar, a, plan, propioB))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        // Cambiar un renglón válido hacia el alimento de otro consultorio también se rechaza.
+        assertThatThrownBy(() -> jdbc.update(
+                        "UPDATE menu_alimentos SET alimento_id = ? WHERE plan_id = ? AND alimento_id = ?", propioB, plan, global))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+    }
+
+    private long crearPaciente(long consultorioId) {
+        return jdbc.queryForObject(
+                "INSERT INTO pacientes (consultorio_id, nombre, primer_apellido, fecha_nacimiento, sexo) "
+                        + "VALUES (?, 'P', 'P', '2000-01-01', 'F') RETURNING id",
+                Long.class, consultorioId);
+    }
+
+    @Test
+    void v3DeberiaCrearLasTablasDeLaAppDelPacienteYLasSuscripciones() {
+        List<String> tablas = jdbc.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' "
+                        + "AND table_name IN ('invitaciones', 'registros_progreso', 'dispositivos_push', 'notificaciones', "
+                        + "'planes_suscripcion', 'suscripciones')",
+                String.class);
+
+        assertThat(tablas).containsExactlyInAnyOrder(
+                "invitaciones", "registros_progreso", "dispositivos_push", "notificaciones", "planes_suscripcion", "suscripciones");
+    }
+
+    @Test
+    void unaInvitacionPendienteDeberiaSerUnicaPorPacienteYUnaRevocadaNoEstorba() {
+        long consultorio = crearConsultorio("Consultorio de invitaciones");
+        long paciente = crearPaciente(consultorio);
+        String insertar = "INSERT INTO invitaciones (consultorio_id, paciente_id, email, token_hash, expira_en) "
+                + "VALUES (?, ?, 'ana@prueba.mx', ?, now() + interval '7 days')";
+
+        jdbc.update(insertar, consultorio, paciente, "a".repeat(64));
+        assertThatThrownBy(() -> jdbc.update(insertar, consultorio, paciente, "b".repeat(64)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+        // Al revocar la pendiente cabe una nueva; las revocadas se conservan como historial.
+        jdbc.update("UPDATE invitaciones SET revocada_en = now() WHERE paciente_id = ?", paciente);
+        jdbc.update(insertar, consultorio, paciente, "c".repeat(64));
+    }
+
+    @Test
+    void registrosProgresoDeberiaRechazarDosRegistrosDelMismoDia() {
+        long consultorio = crearConsultorio("Consultorio de progreso");
+        long paciente = crearPaciente(consultorio);
+        String insertar = "INSERT INTO registros_progreso (consultorio_id, paciente_id, fecha, peso_kg) VALUES (?, ?, ?::date, ?)";
+
+        jdbc.update(insertar, consultorio, paciente, "2027-03-15", 67.3);
+        assertThatThrownBy(() -> jdbc.update(insertar, consultorio, paciente, "2027-03-15", 67.0))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+        jdbc.update(insertar, consultorio, paciente, "2027-03-16", 67.0);
+    }
+
+    @Test
+    void v3_1DeberiaAgregarElTipoYLaReferenciaALasNotificaciones() {
+        long consultorio = crearConsultorio("Consultorio de notificaciones");
+        Long usuario = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES ('notif@prueba.mx', 'x', 'PACIENTE') RETURNING id", Long.class);
+        String insertar = "INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, referencia_id) VALUES (?, ?, 't', 'm', ?)";
+
+        jdbc.update(insertar, usuario, "PLAN", 39L);
+        jdbc.update(insertar, usuario, "PROGRESO", null);
+        assertThatThrownBy(() -> jdbc.update(insertar, usuario, "OTRO", null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        assertThat(consultorio).isPositive();
     }
 
     private int contar(String tabla) {

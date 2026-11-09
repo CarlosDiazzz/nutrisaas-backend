@@ -65,6 +65,12 @@ public class Usuario {
         }
     }
 
+    public void cambiarContrasena(String nuevoHash) {
+        this.passwordHash = nuevoHash;
+        intentosFallidos = 0;
+        bloqueadoHasta = null;
+    }
+
     public void registrarAcceso(Instant ahora) {
         intentosFallidos = 0;
         bloqueadoHasta = null;

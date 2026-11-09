@@ -1,6 +1,7 @@
 package mx.nutrisaas.consulta.repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import mx.nutrisaas.consulta.domain.Consulta;
 import org.springframework.data.domain.Page;
@@ -23,4 +24,7 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 
     @EntityGraph(attributePaths = "medicion")
     Optional<Consulta> findByIdAndPacienteIdAndConsultorioId(Long id, Long pacienteId, Long consultorioId);
+
+    @EntityGraph(attributePaths = "medicion")
+    List<Consulta> findByPacienteIdAndConsultorioIdOrderByFechaAsc(Long pacienteId, Long consultorioId);
 }

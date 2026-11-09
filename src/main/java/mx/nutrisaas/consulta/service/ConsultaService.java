@@ -1,6 +1,9 @@
 package mx.nutrisaas.consulta.service;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import mx.nutrisaas.consulta.domain.Consulta;
 import mx.nutrisaas.consulta.dto.ConsultaRequest;
 import mx.nutrisaas.consulta.dto.MedicionParaCalculo;
 import mx.nutrisaas.consulta.dto.ConsultaResponse;
@@ -26,4 +29,10 @@ public interface ConsultaService {
      * @throws mx.nutrisaas.shared.exception.ReglaDeNegocioException si el paciente no tiene consultas
      */
     MedicionParaCalculo medicionParaCalculo(Long pacienteId, Long consultaId);
+
+    /** La consulta más reciente del paciente, con su medición. Opera con el consultorio dado, sin {@code TenantContext}. */
+    Optional<Consulta> ultimaDelPaciente(Long consultorioId, Long pacienteId);
+
+    /** Todas las consultas del paciente con su medición, de la más antigua a la más reciente. Sin {@code TenantContext}. */
+    List<Consulta> historialDelPaciente(Long consultorioId, Long pacienteId);
 }

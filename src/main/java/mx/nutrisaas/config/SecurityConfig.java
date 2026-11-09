@@ -6,6 +6,7 @@ import java.util.Map;
 import mx.nutrisaas.auth.security.JwtAuthenticationFilter;
 import mx.nutrisaas.auth.security.JwtService;
 import mx.nutrisaas.auth.security.ManejadorErroresSeguridad;
+import mx.nutrisaas.usuario.domain.RolUsuario;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,8 +31,16 @@ public class SecurityConfig {
         "/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"
     };
     private static final String[] RUTAS_AUTH_PUBLICAS = {
-        "/api/auth/registro", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout"
+        "/api/auth/registro",
+        "/api/auth/login",
+        "/api/auth/refresh",
+        "/api/auth/logout",
+        "/api/auth/movil/activar",
+        "/api/auth/movil/login",
+        "/api/auth/movil/refresh"
     };
+    private static final String RUTAS_DEL_PACIENTE = "/api/paciente/**";
+    private static final String RUTA_LOGOUT_MOVIL = "/api/auth/movil/logout";
     private static final String CODIFICADOR_PREDETERMINADO = "argon2";
 
     @Bean
@@ -47,7 +56,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(RUTAS_PUBLICAS).permitAll()
                         .requestMatchers(HttpMethod.POST, RUTAS_AUTH_PUBLICAS).permitAll()
-                        .anyRequest().authenticated())
+                        // Roles separados en ambos sentidos: las rutas del paciente solo para PACIENTE y todo lo demás
+                        // solo para el personal. Así un PACIENTE recibe 403 aunque la petición no valide.
+                        .requestMatchers(RUTAS_DEL_PACIENTE).hasRole(RolUsuario.PACIENTE.name())
+                        .requestMatchers(HttpMethod.POST, RUTA_LOGOUT_MOVIL).hasRole(RolUsuario.PACIENTE.name())
+                        .anyRequest().hasAnyRole(RolUsuario.NUTRIOLOGO.name(), RolUsuario.ADMIN.name()))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

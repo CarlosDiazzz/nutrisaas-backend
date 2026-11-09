@@ -43,6 +43,7 @@ import mx.nutrisaas.planes.mapper.PlanMapper;
 import mx.nutrisaas.planes.repository.DistribucionRepository;
 import mx.nutrisaas.planes.repository.PlanRepository;
 import mx.nutrisaas.planes.service.DuplicadorPlan;
+import mx.nutrisaas.planes.service.AvisoPlanActivado;
 import mx.nutrisaas.planes.service.PlanService;
 import mx.nutrisaas.shared.bitacora.AccionBitacora;
 import mx.nutrisaas.shared.bitacora.BitacoraService;
@@ -84,6 +85,7 @@ public class PlanServiceImpl implements PlanService {
     private final TransactionTemplate transaccion;
     private final PlanMapper mapper;
     private final DuplicadorPlan duplicador;
+    private final AvisoPlanActivado avisoPlanActivado;
 
     public PlanServiceImpl(
             PlanRepository planes,
@@ -99,7 +101,8 @@ public class PlanServiceImpl implements PlanService {
             ReintentoPorConflicto reintento,
             TransactionTemplate transaccion,
             PlanMapper mapper,
-            DuplicadorPlan duplicador) {
+            DuplicadorPlan duplicador,
+            AvisoPlanActivado avisoPlanActivado) {
         this.planes = planes;
         this.distribuciones = distribuciones;
         this.pacientes = pacientes;
@@ -114,6 +117,7 @@ public class PlanServiceImpl implements PlanService {
         this.transaccion = transaccion;
         this.mapper = mapper;
         this.duplicador = duplicador;
+        this.avisoPlanActivado = avisoPlanActivado;
     }
 
     @Override
@@ -243,6 +247,8 @@ public class PlanServiceImpl implements PlanService {
         plan.activar(desde);
         planes.saveAndFlush(plan);
         registrar(AccionBitacora.ACTIVAR_PLAN, plan);
+        // En la misma transacción: el push sale solo si la activación se confirma.
+        avisoPlanActivado.avisar(plan, pacientes.obtenerDelConsultorio(plan.getPacienteId()));
         return responder(plan);
     }
 
@@ -363,5 +369,11 @@ public class PlanServiceImpl implements PlanService {
                 plan.getConsultorioId(),
                 RECURSO,
                 plan.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<PlanAlimentacion> vigenteDelPaciente(Long consultorioId, Long pacienteId, LocalDate hoy) {
+        return planes.buscarVigente(pacienteId, consultorioId, hoy);
     }
 }

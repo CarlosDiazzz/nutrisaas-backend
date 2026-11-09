@@ -41,6 +41,14 @@ nutrisaas:
     cookie-segura: ${COOKIE_SECURE:true}
     max-intentos-fallidos: 5
     minutos-de-bloqueo: 15
+    movil:
+      # La app móvil no tiene cookie: su token de renovación dura más que el de la web.
+      refresh-dias: 30
+  invitaciones:
+    vigencia-dias: 7
+    # Activaciones fallidas permitidas por IP en cada ventana; al superarlas responde 429.
+    max-fallos-por-ip: 10
+    minutos-de-ventana: 15
   correo:
     remitente: ${MAIL_REMITENTE:no-responder@nutrisaas.mx}
   # Diccionario orientativo de alérgenos: sustancia (sin acentos, minúsculas) → palabras del nombre del alimento o subgrupo.
@@ -72,6 +80,21 @@ nutrisaas:
       tiempo-maximo-ms: 5000
       # Límite oficial: 15 consultas de producto por minuto por IP.
       limite-por-minuto: 12
+  push:
+    # API de envío de Expo. EXPO_ACCESS_TOKEN es opcional: solo hace falta si se activa la seguridad reforzada en EAS.
+    url: https://exp.host/--/api/v2/push/send
+    access-token: ${EXPO_ACCESS_TOKEN:}
+    tiempo-maximo-ms: 5000
+    # Expo admite hasta 100 mensajes por petición.
+    tamano-del-lote: 100
+    canal: default
+  progreso-semanal:
+    activado: true
+    # Cada hora: la tarea decide por consultorio si es el día y la hora de su zona (lunes 9:00 por defecto).
+    cron: "0 0 * * * *"
+    dia-de-la-semana: 1
+    hora: 9
+    dias-sin-registro: 7
   recordatorios:
     # La tarea se ejecuta al inicio de cada hora y avisa de las citas de las próximas 24 horas.
     activado: true

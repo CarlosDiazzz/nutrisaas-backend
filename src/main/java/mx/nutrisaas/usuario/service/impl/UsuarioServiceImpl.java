@@ -45,6 +45,12 @@ public class UsuarioServiceImpl implements UsuarioService {
         return repositorio.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado."));
     }
 
+    @Override
+    @Transactional
+    public void cambiarContrasena(Long id, String contrasenaPlana) {
+        obtener(id).cambiarContrasena(codificador.encode(contrasenaPlana));
+    }
+
     // La base exige correos en minúsculas (CHECK email = lower(email)).
     private static String normalizar(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
