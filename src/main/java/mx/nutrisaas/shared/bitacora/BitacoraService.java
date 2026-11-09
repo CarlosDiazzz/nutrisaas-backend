@@ -52,6 +52,19 @@ public interface BitacoraService {
             Instant desde);
 
     /**
+     * Igual que {@link #registrar}, con una descripción corta de la operación ({@code detalle}, hasta 255 caracteres):
+     * la bitácora de administración muestra, por ejemplo, el motivo de una suspensión. Nunca datos de pacientes.
+     */
+    void registrarConDetalle(
+            AccionBitacora accion,
+            ResultadoBitacora resultado,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId,
+            String detalle);
+
+    /**
      * Si el usuario ya tiene un registro exitoso de esa acción sobre ese recurso. Sirve para que una tarea
      * programada no repita un envío (el recurso lleva la fecha, por ejemplo {@code AVISO_2026-11-07}).
      */
