@@ -100,4 +100,19 @@ public class BitacoraServiceImpl implements BitacoraService {
             log.error("No se pudo registrar la bitácora ({})", accion, ex);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existe(AccionBitacora accion, Long usuarioId, String recurso) {
+        return jdbc.sql("""
+                        SELECT EXISTS (
+                          SELECT 1 FROM bitacora_accesos
+                          WHERE usuario_id = :usuarioId AND accion = :accion AND recurso = :recurso AND resultado = 'EXITO')
+                        """)
+                .param("usuarioId", usuarioId)
+                .param("accion", accion.name())
+                .param("recurso", recurso)
+                .query(Boolean.class)
+                .single();
+    }
 }

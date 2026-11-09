@@ -50,4 +50,10 @@ public interface BitacoraService {
             String recurso,
             Long recursoId,
             Instant desde);
+
+    /**
+     * Si el usuario ya tiene un registro exitoso de esa acción sobre ese recurso. Sirve para que una tarea
+     * programada no repita un envío (el recurso lleva la fecha, por ejemplo {@code AVISO_2026-11-07}).
+     */
+    boolean existe(AccionBitacora accion, Long usuarioId, String recurso);
 }

@@ -3,11 +3,15 @@ package mx.nutrisaas.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import mx.nutrisaas.support.PruebaDeIntegracion;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -22,12 +26,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1AV3_1YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1AV4YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3", "3.1");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3", "3.1", "4");
     }
 
     @Test
@@ -280,6 +284,127 @@ class MigracionesIntegrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
         assertThat(consultorio).isPositive();
+    }
+
+    @Test
+    void v4DeberiaSembrarLosTresPlanesConSusLimites() {
+        List<Map<String, Object>> planes = jdbc.queryForList(
+                "SELECT nombre, precio_mensual, max_pacientes, max_nutriologos, activo FROM planes_suscripcion ORDER BY precio_mensual");
+
+        assertThat(planes).hasSize(3);
+        assertThat(planes).extracting(p -> p.get("nombre")).containsExactly("Básico", "Profesional", "Clínica");
+        assertThat(planes).extracting(p -> ((BigDecimal) p.get("precio_mensual")).intValue()).containsExactly(299, 499, 899);
+        assertThat(planes).extracting(p -> p.get("max_pacientes")).containsExactly(30, 150, null);
+        assertThat(planes).extracting(p -> p.get("max_nutriologos")).containsExactly(1, 3, null);
+        assertThat(planes).extracting(p -> p.get("activo")).containsOnly(true);
+    }
+
+    @Test
+    void v4DeberiaDarTreintaDiasDePruebaProfesionalAUnConsultorioExistenteSinPeriodos() throws Exception {
+        long consultorio = crearConsultorio("Consultorio previo a V4");
+
+        jdbc.execute(pruebaParaConsultoriosExistentes());
+        jdbc.execute(pruebaParaConsultoriosExistentes());
+
+        List<Map<String, Object>> periodos = jdbc.queryForList(
+                "SELECT p.nombre, s.es_prueba, s.precio_mensual, s.fecha_fin - s.fecha_inicio AS dias, "
+                        + "s.fecha_inicio = (now() AT TIME ZONE c.zona_horaria)::date AS empieza_hoy "
+                        + "FROM suscripciones s JOIN planes_suscripcion p ON p.id = s.plan_id "
+                        + "JOIN consultorios c ON c.id = s.consultorio_id WHERE s.consultorio_id = ?",
+                consultorio);
+        assertThat(periodos).hasSize(1);
+        assertThat(periodos.get(0)).containsEntry("nombre", "Profesional").containsEntry("es_prueba", true)
+                .containsEntry("dias", 30).containsEntry("empieza_hoy", true);
+        assertThat((BigDecimal) periodos.get(0).get("precio_mensual")).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void dosPeriodosTraslapadosDelMismoConsultorioDeberianRechazarse() {
+        long consultorio = crearConsultorio("Consultorio con traslape");
+        jdbc.update(insertarPeriodo(), consultorio, "2026-11-01", "2026-12-01");
+
+        assertThatThrownBy(() -> jdbc.update(insertarPeriodo(), consultorio, "2026-11-15", "2026-12-15"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23P01"));
+        // Contiguos no se traslapan: [01/11, 01/12) y [01/12, 01/01).
+        jdbc.update(insertarPeriodo(), consultorio, "2026-12-01", "2027-01-01");
+    }
+
+    @Test
+    void unPeriodoCanceladoNoDeberiaEstorbarAUnoNuevoDelMismoRango() {
+        long consultorio = crearConsultorio("Consultorio con cambio de plan");
+        long anterior = jdbc.queryForObject(insertarPeriodo() + " RETURNING id", Long.class, consultorio, "2026-11-01", "2026-12-01");
+        jdbc.update("UPDATE suscripciones SET cancelada_en = now() WHERE id = ?", anterior);
+
+        jdbc.update(insertarPeriodo(), consultorio, "2026-11-08", "2026-12-01");
+    }
+
+    @Test
+    void unPagoNoDeberiaApuntarAUnPeriodoDeOtroConsultorio() {
+        long consultorioA = crearConsultorio("Consultorio A de pagos");
+        long consultorioB = crearConsultorio("Consultorio B de pagos");
+        long periodoDeB = jdbc.queryForObject(insertarPeriodo() + " RETURNING id", Long.class, consultorioB, "2026-11-01", "2026-12-01");
+        long administrador = crearAdministrador("pagos-fk@prueba.mx");
+
+        assertThatThrownBy(() -> jdbc.update(insertarPago(), consultorioA, periodoDeB, administrador))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23503"));
+    }
+
+    @Test
+    void dosPagosParaElMismoPeriodoDeberianRechazarse() {
+        long consultorio = crearConsultorio("Consultorio con doble pago");
+        long periodo = jdbc.queryForObject(insertarPeriodo() + " RETURNING id", Long.class, consultorio, "2026-11-01", "2026-12-01");
+        long administrador = crearAdministrador("pagos-uq@prueba.mx");
+        jdbc.update(insertarPago(), consultorio, periodo, administrador);
+
+        assertThatThrownBy(() -> jdbc.update(insertarPago(), consultorio, periodo, administrador))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23505"));
+    }
+
+    @Test
+    void unPagoDeberiaRechazarMontosYMetodosInvalidos() {
+        long consultorio = crearConsultorio("Consultorio con pago inválido");
+        long periodo = jdbc.queryForObject(insertarPeriodo() + " RETURNING id", Long.class, consultorio, "2026-11-01", "2026-12-01");
+        long administrador = crearAdministrador("pagos-ck@prueba.mx");
+
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO pagos_suscripcion (consultorio_id, suscripcion_id, monto, metodo, pagado_el, registrado_por) "
+                                + "VALUES (?, ?, 0, 'TRANSFERENCIA', '2026-11-08', ?)",
+                        consultorio, periodo, administrador))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO pagos_suscripcion (consultorio_id, suscripcion_id, monto, metodo, pagado_el, registrado_por) "
+                                + "VALUES (?, ?, 499, 'BITCOIN', '2026-11-08', ?)",
+                        consultorio, periodo, administrador))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .satisfies(e -> assertThat(sqlState(e)).isEqualTo("23514"));
+    }
+
+    /** El paso 3 de V4 (la prueba de los consultorios que ya existían), tal como está escrito en la migración. */
+    private String pruebaParaConsultoriosExistentes() throws Exception {
+        String sql = new ClassPathResource("db/migration/V4__operacion_suscripciones.sql")
+                .getContentAsString(StandardCharsets.UTF_8);
+        return sql.substring(sql.indexOf("INSERT INTO suscripciones (consultorio_id, plan_id, es_prueba"));
+    }
+
+    private String insertarPeriodo() {
+        return "INSERT INTO suscripciones (consultorio_id, plan_id, es_prueba, precio_mensual, fecha_inicio, fecha_fin) "
+                + "SELECT ?, id, false, 499, ?::date, ?::date FROM planes_suscripcion WHERE nombre = 'Profesional'";
+    }
+
+    private String insertarPago() {
+        return "INSERT INTO pagos_suscripcion (consultorio_id, suscripcion_id, monto, metodo, referencia, pagado_el, registrado_por) "
+                + "VALUES (?, ?, 499, 'TRANSFERENCIA', 'SPEI 8827331', '2026-11-08', ?)";
+    }
+
+    private long crearAdministrador(String correo) {
+        long usuario = jdbc.queryForObject(
+                "INSERT INTO usuarios (email, password_hash, rol) VALUES (?, 'x', 'ADMIN') RETURNING id", Long.class, correo);
+        jdbc.update("INSERT INTO administradores (usuario_id, nombre, primer_apellido) VALUES (?, 'Admin', 'Prueba')", usuario);
+        return usuario;
     }
 
     private int contar(String tabla) {

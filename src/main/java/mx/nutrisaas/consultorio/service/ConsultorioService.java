@@ -17,6 +17,15 @@ public interface ConsultorioService {
     /** Consultorio por id, para armar la sesión de un usuario ya identificado. */
     Consultorio obtener(Long consultorioId);
 
+    /**
+     * Consultorio bloqueado con {@code SELECT … FOR UPDATE} hasta que termine la transacción en curso: serializa las
+     * operaciones que comparten un límite del consultorio (como el máximo de pacientes del plan).
+     */
+    Consultorio bloquear(Long consultorioId);
+
+    /** Todos los consultorios, para las tareas programadas que revisan cada uno en su zona horaria. */
+    List<Consultorio> listarTodos();
+
     ConsultorioResponse obtenerActual();
 
     /** Zona horaria del consultorio del usuario autenticado. */

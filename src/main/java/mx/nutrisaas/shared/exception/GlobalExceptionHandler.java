@@ -115,6 +115,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.SERVICE_UNAVAILABLE, "Servicio externo no disponible", ex.getMessage(), "servicio-externo");
     }
 
+    @ExceptionHandler(ErrorConCodigoException.class)
+    public ResponseEntity<ProblemDetail> manejarErrorConCodigo(ErrorConCodigoException ex) {
+        return ResponseEntity.status(ex.getEstado()).body(ex.aProblema());
+    }
+
     @ExceptionHandler(ConflictoException.class)
     public ProblemDetail manejarConflicto(ConflictoException ex) {
         return crearProblema(HttpStatus.CONFLICT, "Conflicto", ex.getMessage(), "conflicto");
