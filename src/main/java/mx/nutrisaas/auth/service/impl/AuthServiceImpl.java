@@ -21,6 +21,8 @@ import mx.nutrisaas.shared.bitacora.BitacoraService;
 import mx.nutrisaas.shared.bitacora.ResultadoBitacora;
 import mx.nutrisaas.shared.exception.NoAutenticadoException;
 import mx.nutrisaas.shared.tenant.TenantContext;
+import mx.nutrisaas.suscripciones.domain.ConsultorioSuspendidoException;
+import mx.nutrisaas.suscripciones.service.SuscripcionService;
 import mx.nutrisaas.usuario.domain.RolUsuario;
 import mx.nutrisaas.usuario.domain.Usuario;
 import mx.nutrisaas.usuario.service.UsuarioService;
@@ -43,6 +45,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final BitacoraService bitacora;
     private final AuthMapper mapper;
+    private final SuscripcionService suscripciones;
+    private final String correoDeSoporte;
     private final Duration vigenciaRenovacion;
 
     public AuthServiceImpl(
@@ -54,6 +58,8 @@ public class AuthServiceImpl implements AuthService {
             JwtService jwtService,
             BitacoraService bitacora,
             AuthMapper mapper,
+            SuscripcionService suscripciones,
+            @Value("${nutrisaas.suscripcion.correo-soporte}") String correoDeSoporte,
             @Value("${nutrisaas.auth.renovacion-dias}") long diasDeRenovacion) {
         this.usuarios = usuarios;
         this.consultorios = consultorios;
@@ -63,6 +69,8 @@ public class AuthServiceImpl implements AuthService {
         this.jwtService = jwtService;
         this.bitacora = bitacora;
         this.mapper = mapper;
+        this.suscripciones = suscripciones;
+        this.correoDeSoporte = correoDeSoporte;
         this.vigenciaRenovacion = Duration.ofDays(diasDeRenovacion);
     }
 
@@ -71,6 +79,8 @@ public class AuthServiceImpl implements AuthService {
     public ResultadoSesion registrar(RegistroRequest solicitud) {
         Usuario usuario = usuarios.crear(solicitud.email(), solicitud.password(), RolUsuario.NUTRIOLOGO);
         Consultorio consultorio = consultorios.crear(solicitud.consultorio());
+        // La prueba de 30 días se crea en la misma transacción: un consultorio nunca existe sin periodo.
+        suscripciones.iniciarPrueba(consultorio);
         Nutriologo nutriologo = nutriologos.crearResponsable(
                 usuario, consultorio.getId(), solicitud.nombre(), solicitud.primerApellido(), solicitud.segundoApellido());
         registrarLogin(ResultadoBitacora.EXITO, usuario.getId(), consultorio.getId());
@@ -94,9 +104,14 @@ public class AuthServiceImpl implements AuthService {
             registrarLogin(ResultadoBitacora.FALLIDO, usuarioId, consultorioId);
             throw new NoAutenticadoException(MENSAJE_CREDENCIALES);
         }
+        Consultorio consultorio = consultorios.obtener(consultorioId);
+        if (consultorio.estaSuspendido()) {
+            registrarLogin(ResultadoBitacora.DENEGADO, usuarioId, consultorioId);
+            throw new ConsultorioSuspendidoException(correoDeSoporte);
+        }
         credenciales.registrarAcceso(usuario);
         registrarLogin(ResultadoBitacora.EXITO, usuarioId, consultorioId);
-        return abrirSesion(usuario, nutriologo, consultorios.obtener(consultorioId), UUID.randomUUID());
+        return abrirSesion(usuario, nutriologo, consultorio, UUID.randomUUID());
     }
 
     @Override
@@ -106,7 +121,12 @@ public class AuthServiceImpl implements AuthService {
                 tokenRenovacion, usuario -> usuario.getRol() == RolUsuario.NUTRIOLOGO, vigenciaRenovacion);
         Usuario usuario = rotacion.usuario();
         Nutriologo nutriologo = nutriologos.obtenerPorUsuarioId(usuario.getId());
-        return respuesta(usuario, nutriologo, consultorios.obtener(nutriologo.getConsultorioId()), rotacion.tokenNuevo());
+        Consultorio consultorio = consultorios.obtener(nutriologo.getConsultorioId());
+        if (consultorio.estaSuspendido()) {
+            // La excepción revierte la rotación: el token no se consume, pero tampoco se renueva la sesión.
+            throw new ConsultorioSuspendidoException(correoDeSoporte);
+        }
+        return respuesta(usuario, nutriologo, consultorio, rotacion.tokenNuevo());
     }
 
     @Override

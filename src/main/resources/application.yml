@@ -95,6 +95,26 @@ nutrisaas:
     dia-de-la-semana: 1
     hora: 9
     dias-sin-registro: 7
+  suscripcion:
+    # Prueba gratuita del plan Profesional que recibe todo consultorio nuevo.
+    dias-de-prueba: 30
+    # La situación de cada consultorio se guarda 60 s en memoria (0 = sin caché).
+    cache-segundos: 60
+    correo-soporte: ${SOPORTE_CORREO:soporte@nutrisaas.mx}
+    # Dirección pública de la web: el botón «Ver mi suscripción» de los correos apunta aquí.
+    url-web: ${WEB_URL:http://localhost:5173}
+    avisos:
+      activado: true
+      # Cada hora: la tarea decide por consultorio si en su zona horaria son las 8:00.
+      cron: "0 0 * * * *"
+      hora: 8
+      # Días antes de que venza en los que se avisa (0 = el día en que vence).
+      dias-de-anticipacion: 7,1,0
+  admin:
+    # A donde llegan las solicitudes de cambio de plan de los nutriólogos.
+    correo-pagos: ${PAGOS_CORREO:pagos@nutrisaas.mx}
+    # Texto que ve el nutriólogo en «¿Cómo pagar?». Los datos bancarios reales van solo en el .env del servidor.
+    instrucciones-pago: ${PAGOS_INSTRUCCIONES:Realiza una transferencia SPEI a la cuenta de NutriSaaS y envía tu comprobante a pagos@nutrisaas.mx indicando el nombre de tu consultorio.}
   recordatorios:
     # La tarea se ejecuta al inicio de cada hora y avisa de las citas de las próximas 24 horas.
     activado: true

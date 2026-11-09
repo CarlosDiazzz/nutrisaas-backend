@@ -2,6 +2,8 @@ package mx.nutrisaas.consultorio.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,6 +30,10 @@ public class Consultorio {
 
     @Column(name = "zona_horaria", nullable = false, length = 40)
     private String zonaHoraria = ZONA_HORARIA_INICIAL;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EstadoConsultorio estado = EstadoConsultorio.ACTIVO;
 
     protected Consultorio() {}
 
@@ -60,5 +66,13 @@ public class Consultorio {
 
     public String getZonaHoraria() {
         return zonaHoraria;
+    }
+
+    public EstadoConsultorio getEstado() {
+        return estado;
+    }
+
+    public boolean estaSuspendido() {
+        return estado == EstadoConsultorio.SUSPENDIDO;
     }
 }

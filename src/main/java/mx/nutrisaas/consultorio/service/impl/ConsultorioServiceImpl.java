@@ -20,6 +20,7 @@ import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.exception.ReglaDeNegocioException;
 import mx.nutrisaas.shared.tenant.TenantContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -53,6 +54,20 @@ public class ConsultorioServiceImpl implements ConsultorioService {
         return consultorios
                 .findById(consultorioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Consultorio no encontrado."));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Consultorio bloquear(Long consultorioId) {
+        return consultorios
+                .bloquearPorId(consultorioId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Consultorio no encontrado."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Consultorio> listarTodos() {
+        return consultorios.findAll();
     }
 
     @Override

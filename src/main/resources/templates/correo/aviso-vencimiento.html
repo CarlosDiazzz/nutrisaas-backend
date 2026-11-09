@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${asunto}">Tu suscripción de NutriSaaS vence en 7 días</title>
+</head>
+<body style="margin:0;padding:0;background:#eceff1;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceff1;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="620" cellpadding="0" cellspacing="0"
+               style="width:620px;max-width:100%;background:#ffffff;border-radius:10px;overflow:hidden;">
+          <tr>
+            <td style="background:#2E7D5B;color:#ffffff;padding:22px 28px;font-size:20px;font-weight:700;">NutriSaaS</td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px;line-height:1.7;font-size:15px;">
+              Hola <b th:text="${nombre}">Laura</b>:<br>
+              <span th:text="${aviso}">Tu suscripción de NutriSaaS vence en 7 días.</span>
+              <div style="background:#f3f8f5;border:1px solid #d5e8dc;border-radius:10px;padding:16px 18px;margin:16px 0;">
+                <b>Consultorio:</b> <span th:text="${consultorio}">NutriSalud</span><br>
+                <b>Plan:</b> <span th:text="${plan}">Profesional</span>
+                <span th:if="${esPrueba}">(periodo de prueba)</span><br>
+                <b>Vence:</b> <span th:text="${vence}">lunes 30 de noviembre de 2026</span>
+              </div>
+              <b>¿Cómo pagar?</b><br>
+              <span th:text="${instruccionesPago}">Realiza una transferencia SPEI y envía tu comprobante.</span>
+              <div style="margin:22px 0 8px;">
+                <a th:href="${urlSuscripcion}" href="#"
+                   style="background:#2E7D5B;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;display:inline-block;">Ver mi suscripción</a>
+              </div>
+              <span style="color:#888888;font-size:13px;">Este correo se envió automáticamente desde NutriSaaS. Tus pacientes seguirán usando la aplicación móvil aunque la suscripción venza, y ningún dato se borra.</span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

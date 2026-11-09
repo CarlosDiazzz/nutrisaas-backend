@@ -21,3 +21,9 @@ nutrisaas:
   recordatorios:
     # Las pruebas llaman a la tarea directamente; el temporizador no debe correr solo.
     activado: false
+  suscripcion:
+    # Cada prueba cambia periodos y espera ver el efecto de inmediato.
+    cache-segundos: 0
+    avisos:
+      # Las pruebas llaman al servicio directamente; el temporizador no debe correr solo.
+      activado: false

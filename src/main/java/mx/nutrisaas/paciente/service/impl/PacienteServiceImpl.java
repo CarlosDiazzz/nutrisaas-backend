@@ -26,6 +26,7 @@ import mx.nutrisaas.shared.bitacora.ResultadoBitacora;
 import mx.nutrisaas.shared.dto.PaginaResponse;
 import mx.nutrisaas.shared.exception.RecursoNoEncontradoException;
 import mx.nutrisaas.shared.tenant.TenantContext;
+import mx.nutrisaas.suscripciones.service.LimitesPlanService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +45,7 @@ public class PacienteServiceImpl implements PacienteService {
     private final ConsultorioService consultorios;
     private final BitacoraService bitacora;
     private final PacienteMapper mapper;
+    private final LimitesPlanService limites;
     private final Clock reloj;
 
     public PacienteServiceImpl(
@@ -54,6 +56,7 @@ public class PacienteServiceImpl implements PacienteService {
             ConsultorioService consultorios,
             BitacoraService bitacora,
             PacienteMapper mapper,
+            LimitesPlanService limites,
             Clock reloj) {
         this.pacientes = pacientes;
         this.expedientes = expedientes;
@@ -62,6 +65,7 @@ public class PacienteServiceImpl implements PacienteService {
         this.consultorios = consultorios;
         this.bitacora = bitacora;
         this.mapper = mapper;
+        this.limites = limites;
         this.reloj = reloj;
     }
 
@@ -82,6 +86,8 @@ public class PacienteServiceImpl implements PacienteService {
     @Transactional
     public PacienteResponse crear(PacienteCreacionRequest solicitud) {
         Long consultorioId = TenantContext.consultorioIdActual();
+        // Con el consultorio bloqueado, dos altas simultáneas no se pasan del máximo de pacientes activos del plan.
+        limites.verificarAltaDePaciente(consultorioId, () -> pacientes.countByConsultorioIdAndFechaBajaIsNull(consultorioId));
         Paciente paciente = pacientes.save(new Paciente(
                 consultorioId,
                 solicitud.nombre().trim(),
