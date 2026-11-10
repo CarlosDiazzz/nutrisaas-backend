@@ -23,6 +23,11 @@ public interface ConsultorioService {
      */
     Consultorio bloquear(Long consultorioId);
 
+    /** Suspende el consultorio (el motivo y quién lo hizo van en la bitácora, no aquí). No borra nada. */
+    void suspender(Long consultorioId);
+
+    void reactivar(Long consultorioId);
+
     /** Todos los consultorios, para las tareas programadas que revisan cada uno en su zona horaria. */
     List<Consultorio> listarTodos();
 

@@ -43,6 +43,15 @@ public class PlanSuscripcion {
         this.maxNutriologos = maxNutriologos;
     }
 
+    /** El precio nuevo solo aplica a los periodos futuros: los existentes conservan su precio pactado. */
+    public void actualizar(String nombre, BigDecimal precioMensual, Integer maxPacientes, Integer maxNutriologos, boolean activo) {
+        this.nombre = nombre;
+        this.precioMensual = precioMensual;
+        this.maxPacientes = maxPacientes;
+        this.maxNutriologos = maxNutriologos;
+        this.activo = activo;
+    }
+
     public Short getId() {
         return id;
     }

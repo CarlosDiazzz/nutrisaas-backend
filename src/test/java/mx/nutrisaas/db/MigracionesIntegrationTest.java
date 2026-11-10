@@ -26,12 +26,12 @@ class MigracionesIntegrationTest {
     }
 
     @Test
-    void flywayDeberiaAplicarLasMigracionesV1AV4YLosDatosDeDesarrolloSinErrores() {
+    void flywayDeberiaAplicarLasMigracionesV1AV4_1YLosDatosDeDesarrolloSinErrores() {
         List<String> versiones = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
 
-        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3", "3.1", "4");
+        assertThat(versiones).containsExactly("1", "2", "2.1", "2.2", "2.3", "3", "3.1", "4", "4.1");
     }
 
     @Test
@@ -405,6 +405,21 @@ class MigracionesIntegrationTest {
                 "INSERT INTO usuarios (email, password_hash, rol) VALUES (?, 'x', 'ADMIN') RETURNING id", Long.class, correo);
         jdbc.update("INSERT INTO administradores (usuario_id, nombre, primer_apellido) VALUES (?, 'Admin', 'Prueba')", usuario);
         return usuario;
+    }
+
+    @Test
+    void v4_1DeberiaAgregarElDetalleOpcionalDeLaBitacora() {
+        jdbc.update("INSERT INTO bitacora_accesos (accion, resultado, detalle) VALUES ('ADMIN_SUSPENDER', 'EXITO', 'Falta de pago')");
+        jdbc.update("INSERT INTO bitacora_accesos (accion, resultado) VALUES ('LOGIN', 'EXITO')");
+
+        assertThat(jdbc.queryForObject(
+                        "SELECT detalle FROM bitacora_accesos WHERE accion = 'ADMIN_SUSPENDER' ORDER BY id DESC LIMIT 1", String.class))
+                .isEqualTo("Falta de pago");
+        assertThat(jdbc.queryForObject("SELECT detalle FROM bitacora_accesos WHERE accion = 'LOGIN' ORDER BY id DESC LIMIT 1", String.class))
+                .isNull();
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO bitacora_accesos (accion, resultado, detalle) VALUES ('ADMIN_SUSPENDER', 'EXITO', repeat('x', 256))"))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private int contar(String tabla) {

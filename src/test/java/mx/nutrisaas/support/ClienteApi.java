@@ -35,13 +35,18 @@ public class ClienteApi {
 
     /** Registra un consultorio nuevo con su nutriólogo responsable y devuelve la sesión iniciada. */
     public Sesion registrar(String nombreConsultorio) throws Exception {
+        return registrar(nombreConsultorio, "Laura", "Méndez");
+    }
+
+    /** Igual que {@link #registrar(String)}, con el nombre del nutriólogo responsable. */
+    public Sesion registrar(String nombreConsultorio, String nombre, String primerApellido) throws Exception {
         String correo = correoUnico();
         MvcResult resultado = mockMvc.perform(post("/api/auth/registro")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of(
                                 "consultorio", nombreConsultorio,
-                                "nombre", "Laura",
-                                "primerApellido", "Méndez",
+                                "nombre", nombre,
+                                "primerApellido", primerApellido,
                                 "email", correo,
                                 "password", CONTRASENA))))
                 .andExpect(status().isCreated())

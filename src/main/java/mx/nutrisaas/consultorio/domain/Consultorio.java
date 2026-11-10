@@ -72,6 +72,15 @@ public class Consultorio {
         return estado;
     }
 
+    /** Un consultorio suspendido no se borra: su personal pierde el acceso y los pacientes siguen usando la app. */
+    public void suspender() {
+        this.estado = EstadoConsultorio.SUSPENDIDO;
+    }
+
+    public void reactivar() {
+        this.estado = EstadoConsultorio.ACTIVO;
+    }
+
     public boolean estaSuspendido() {
         return estado == EstadoConsultorio.SUSPENDIDO;
     }

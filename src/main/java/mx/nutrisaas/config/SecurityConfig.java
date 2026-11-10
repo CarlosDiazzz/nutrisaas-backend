@@ -44,6 +44,8 @@ public class SecurityConfig {
         "/api/auth/movil/refresh"
     };
     private static final String RUTAS_DEL_PACIENTE = "/api/paciente/**";
+    private static final String RUTAS_DEL_ADMINISTRADOR = "/api/admin/**";
+    private static final String RUTA_YO = "/api/auth/yo";
     private static final String RUTA_LOGOUT_MOVIL = "/api/auth/movil/logout";
     private static final String CODIFICADOR_PREDETERMINADO = "argon2";
 
@@ -69,7 +71,11 @@ public class SecurityConfig {
                         // solo para el personal. Así un PACIENTE recibe 403 aunque la petición no valide.
                         .requestMatchers(RUTAS_DEL_PACIENTE).hasRole(RolUsuario.PACIENTE.name())
                         .requestMatchers(HttpMethod.POST, RUTA_LOGOUT_MOVIL).hasRole(RolUsuario.PACIENTE.name())
-                        .anyRequest().hasAnyRole(RolUsuario.NUTRIOLOGO.name(), RolUsuario.ADMIN.name()))
+                        // Los tres roles quedan separados: /api/admin/** solo para ADMIN, /api/paciente/** solo para PACIENTE y
+                        // todo lo demás solo para el personal del consultorio. Un ADMIN no abre rutas del nutriólogo.
+                        .requestMatchers(RUTAS_DEL_ADMINISTRADOR).hasRole(RolUsuario.ADMIN.name())
+                        .requestMatchers(HttpMethod.GET, RUTA_YO).hasAnyRole(RolUsuario.NUTRIOLOGO.name(), RolUsuario.ADMIN.name())
+                        .anyRequest().hasRole(RolUsuario.NUTRIOLOGO.name()))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
                 // Después de autorizar: solo las peticiones permitidas llegan a decidir si la suscripción lo permite.
                 .addFilterAfter(new SuscripcionFiltro(situaciones, mapeadorJson, correoDeSoporte), AuthorizationFilter.class);

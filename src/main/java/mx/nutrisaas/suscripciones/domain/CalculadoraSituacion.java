@@ -43,7 +43,9 @@ public final class CalculadoraSituacion {
                 referencia.map(p -> p.getPlan().getMaxPacientes()).orElse(null),
                 referencia.map(p -> p.getPlan().getMaxNutriologos()).orElse(null),
                 vigente.map(Suscripcion::esPrueba).orElse(false),
+                vigente.map(Suscripcion::getPrecioMensual).orElse(null),
                 vigente.map(Suscripcion::getFechaInicio).orElse(null),
+                vigente.map(Suscripcion::vence).orElse(null),
                 vence,
                 diasRestantes,
                 hoy);

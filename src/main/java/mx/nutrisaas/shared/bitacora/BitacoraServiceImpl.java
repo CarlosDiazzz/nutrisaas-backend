@@ -22,6 +22,11 @@ public class BitacoraServiceImpl implements BitacoraService {
             VALUES (:usuarioId, :consultorioId, :accion, :recurso, :recursoId, :resultado)
             """;
 
+    private static final String INSERTAR_CON_DETALLE = """
+            INSERT INTO bitacora_accesos (usuario_id, consultorio_id, accion, recurso, recurso_id, resultado, detalle)
+            VALUES (:usuarioId, :consultorioId, :accion, :recurso, :recursoId, :resultado, :detalle)
+            """;
+    private static final int LONGITUD_MAXIMA_DETALLE = 255;
     private static final String INSERTAR_UNA_VEZ = """
             INSERT INTO bitacora_accesos (usuario_id, consultorio_id, accion, recurso, recurso_id, resultado)
             SELECT :usuarioId, :consultorioId, :accion, :recurso, :recursoId, 'EXITO'
@@ -81,6 +86,38 @@ public class BitacoraServiceImpl implements BitacoraService {
             // La bitácora no debe tumbar la operación del usuario; el fallo queda en el log del servidor.
             log.error("No se pudo registrar la bitácora ({} {})", accion, resultado, ex);
         }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void registrarConDetalle(
+            AccionBitacora accion,
+            ResultadoBitacora resultado,
+            Long usuarioId,
+            Long consultorioId,
+            String recurso,
+            Long recursoId,
+            String detalle) {
+        try {
+            jdbc.sql(INSERTAR_CON_DETALLE)
+                    .param("usuarioId", usuarioId)
+                    .param("consultorioId", consultorioId)
+                    .param("accion", accion.name())
+                    .param("recurso", recurso)
+                    .param("recursoId", recursoId)
+                    .param("resultado", resultado.name())
+                    .param("detalle", recortar(detalle))
+                    .update();
+        } catch (DataAccessException ex) {
+            log.error("No se pudo registrar la bitácora ({} {})", accion, resultado, ex);
+        }
+    }
+
+    private static String recortar(String detalle) {
+        if (detalle == null || detalle.length() <= LONGITUD_MAXIMA_DETALLE) {
+            return detalle;
+        }
+        return detalle.substring(0, LONGITUD_MAXIMA_DETALLE - 1) + "…";
     }
 
     @Override

@@ -16,6 +16,9 @@ public interface NutriologoService {
     /** Perfil por id de usuario, para armar la sesión de una cuenta ya identificada. */
     Nutriologo obtenerPorUsuarioId(Long usuarioId);
 
+    /** Ids de usuario de todo el personal de un consultorio (para revocar sus sesiones al suspenderlo). */
+    List<Long> usuarioIdsDelConsultorio(Long consultorioId);
+
     /** Nutriólogo responsable del consultorio; el que atiende al paciente cuando aún no tiene citas. */
     Nutriologo obtenerResponsable(Long consultorioId);
 

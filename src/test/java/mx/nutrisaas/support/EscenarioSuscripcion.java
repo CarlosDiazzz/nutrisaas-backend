@@ -36,6 +36,7 @@ public class EscenarioSuscripcion {
     }
 
     public void reemplazarPeriodos(Long consultorioId, Periodo... periodos) {
+        jdbc.update("DELETE FROM pagos_suscripcion WHERE consultorio_id = ?", consultorioId);
         jdbc.update("DELETE FROM suscripciones WHERE consultorio_id = ?", consultorioId);
         for (Periodo periodo : periodos) {
             jdbc.update(

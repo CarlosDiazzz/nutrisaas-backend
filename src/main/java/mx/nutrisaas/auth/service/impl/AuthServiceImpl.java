@@ -2,6 +2,8 @@ package mx.nutrisaas.auth.service.impl;
 
 import java.time.Duration;
 import java.util.UUID;
+import mx.nutrisaas.admin.domain.Administrador;
+import mx.nutrisaas.admin.service.AdministradorService;
 import mx.nutrisaas.auth.dto.LoginRequest;
 import mx.nutrisaas.auth.dto.RegistroRequest;
 import mx.nutrisaas.auth.dto.ResultadoSesion;
@@ -46,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
     private final BitacoraService bitacora;
     private final AuthMapper mapper;
     private final SuscripcionService suscripciones;
+    private final AdministradorService administradores;
     private final String correoDeSoporte;
     private final Duration vigenciaRenovacion;
 
@@ -59,6 +62,7 @@ public class AuthServiceImpl implements AuthService {
             BitacoraService bitacora,
             AuthMapper mapper,
             SuscripcionService suscripciones,
+            AdministradorService administradores,
             @Value("${nutrisaas.suscripcion.correo-soporte}") String correoDeSoporte,
             @Value("${nutrisaas.auth.renovacion-dias}") long diasDeRenovacion) {
         this.usuarios = usuarios;
@@ -70,6 +74,7 @@ public class AuthServiceImpl implements AuthService {
         this.bitacora = bitacora;
         this.mapper = mapper;
         this.suscripciones = suscripciones;
+        this.administradores = administradores;
         this.correoDeSoporte = correoDeSoporte;
         this.vigenciaRenovacion = Duration.ofDays(diasDeRenovacion);
     }
@@ -92,8 +97,11 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(noRollbackFor = NoAutenticadoException.class)
     public ResultadoSesion iniciarSesion(LoginRequest solicitud) {
         var resultado = credenciales.verificar(
-                solicitud.email(), solicitud.password(), usuario -> usuario.getRol() == RolUsuario.NUTRIOLOGO);
+                solicitud.email(), solicitud.password(), usuario -> esDelPersonal(usuario.getRol()));
         Usuario usuario = resultado.usuario();
+        if (usuario != null && usuario.getRol() == RolUsuario.ADMIN) {
+            return iniciarSesionAdministrador(resultado);
+        }
         Nutriologo nutriologo = usuario != null && usuario.getRol() == RolUsuario.NUTRIOLOGO
                 ? nutriologos.obtenerPorUsuarioId(usuario.getId())
                 : null;
@@ -117,9 +125,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(noRollbackFor = NoAutenticadoException.class)
     public ResultadoSesion renovar(String tokenRenovacion) {
-        var rotacion = sesiones.rotar(
-                tokenRenovacion, usuario -> usuario.getRol() == RolUsuario.NUTRIOLOGO, vigenciaRenovacion);
+        var rotacion = sesiones.rotar(tokenRenovacion, usuario -> esDelPersonal(usuario.getRol()), vigenciaRenovacion);
         Usuario usuario = rotacion.usuario();
+        if (usuario.getRol() == RolUsuario.ADMIN) {
+            return respuestaAdministrador(usuario, administradores.obtenerPorUsuarioId(usuario.getId()), rotacion.tokenNuevo());
+        }
         Nutriologo nutriologo = nutriologos.obtenerPorUsuarioId(usuario.getId());
         Consultorio consultorio = consultorios.obtener(nutriologo.getConsultorioId());
         if (consultorio.estaSuspendido()) {
@@ -138,6 +148,10 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     public UsuarioResponse obtenerUsuarioActual() {
         Long usuarioId = TenantContext.usuarioIdActual();
+        if (RolUsuario.ADMIN.name().equals(TenantContext.usuarioActual().rol())) {
+            Administrador administrador = administradores.obtenerPorUsuarioId(usuarioId);
+            return mapper.aResponse(administrador.getUsuario(), administrador);
+        }
         Nutriologo nutriologo = nutriologos.obtenerPorUsuarioId(usuarioId);
         return mapper.aResponse(
                 nutriologo.getUsuario(), nutriologo, consultorios.obtener(TenantContext.consultorioIdActual()));
@@ -155,6 +169,38 @@ public class AuthServiceImpl implements AuthService {
                 jwtService.segundosDeVigencia(),
                 mapper.aResponse(usuario, nutriologo, consultorio));
         return new ResultadoSesion(sesion, tokenRenovacion);
+    }
+
+    /** El inicio de sesión web lo comparten el personal del consultorio y los administradores de la plataforma. */
+    private static boolean esDelPersonal(RolUsuario rol) {
+        return rol == RolUsuario.NUTRIOLOGO || rol == RolUsuario.ADMIN;
+    }
+
+    /** El administrador no tiene consultorio: su JWT no lleva {@code consultorioId} y su inicio queda como ADMIN_LOGIN. */
+    private ResultadoSesion iniciarSesionAdministrador(CredencialesService.Resultado resultado) {
+        Usuario usuario = resultado.usuario();
+        if (!resultado.correctas()) {
+            registrarLoginAdministrador(ResultadoBitacora.FALLIDO, usuario.getId());
+            throw new NoAutenticadoException(MENSAJE_CREDENCIALES);
+        }
+        Administrador administrador = administradores.obtenerPorUsuarioId(usuario.getId());
+        credenciales.registrarAcceso(usuario);
+        registrarLoginAdministrador(ResultadoBitacora.EXITO, usuario.getId());
+        String tokenRenovacion = sesiones.emitir(usuario.getId(), UUID.randomUUID(), vigenciaRenovacion);
+        return respuestaAdministrador(usuario, administrador, tokenRenovacion);
+    }
+
+    private ResultadoSesion respuestaAdministrador(Usuario usuario, Administrador administrador, String tokenRenovacion) {
+        SesionResponse sesion = new SesionResponse(
+                jwtService.generar(mapper.aUsuarioAutenticado(usuario, administrador)),
+                TIPO_TOKEN,
+                jwtService.segundosDeVigencia(),
+                mapper.aResponse(usuario, administrador));
+        return new ResultadoSesion(sesion, tokenRenovacion);
+    }
+
+    private void registrarLoginAdministrador(ResultadoBitacora resultado, Long usuarioId) {
+        bitacora.registrar(AccionBitacora.ADMIN_LOGIN, resultado, usuarioId, null, RECURSO_USUARIO, usuarioId);
     }
 
     private void registrarLogin(ResultadoBitacora resultado, Long usuarioId, Long consultorioId) {
