@@ -1,0 +1,4 @@
+# Vulnerabilidades sin arreglo en la línea 6.2 de Spring Framework (solo corrigen en 7.x). No aplican:
+# NutriSaaS no usa vistas XSLT ni Server-Sent Events con vistas. Revisar al actualizar Spring Boot.
+CVE-2026-47884
+CVE-2026-47890

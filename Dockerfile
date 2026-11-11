@@ -8,11 +8,16 @@ RUN --mount=type=cache,target=/root/.m2 mvn -q -B dependency:go-offline
 COPY src src
 RUN --mount=type=cache,target=/root/.m2 mvn -q -B package -DskipTests -Djacoco.skip=true
 
-# Etapa de ejecución
-FROM eclipse-temurin:17-jre-jammy
-RUN groupadd --system nutrisaas && useradd --system --gid nutrisaas nutrisaas
+# Etapa de ejecución: JRE mínimo (Alpine). fontconfig/freetype los necesita AWT para generar los PDF de los planes.
+FROM eclipse-temurin:17-jre-alpine
+RUN apk add --no-cache fontconfig freetype ttf-dejavu \
+    && addgroup -S nutrisaas && adduser -S -G nutrisaas nutrisaas
 WORKDIR /app
 COPY --from=build /app/target/nutrisaas-backend-*.jar app.jar
 USER nutrisaas
 EXPOSE 8080
+# La JVM respeta el límite de memoria del contenedor: usa hasta el 75 % y deja el resto al sistema.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -1,0 +1,88 @@
+# Perfil de producción. Cada valor sensible sale de una variable de entorno y NO tiene valor por defecto: si falta una,
+# la aplicación no arranca (ver ProduccionProperties, que dice cuál falta). Detrás de Caddy, en la red interna de Docker.
+spring:
+  datasource:
+    url: ${DB_URL:}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+  mail:
+    host: ${SMTP_HOST:}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+  flyway:
+    validate-on-migrate: true
+    # Una limpieza accidental borraría la base de datos de producción.
+    clean-disabled: true
+  # Los datos de desarrollo nunca se cargan: solo las migraciones.
+  jpa:
+    show-sql: false
+
+server:
+  # La IP del cliente llega en X-Forwarded-For solo si la petición viene de un proxy de confianza (la red interna de
+  # Docker, donde vive Caddy). «native» usa la válvula RemoteIp de Tomcat, que ignora el encabezado de cualquier otro
+  # origen; así un cliente no puede falsear su IP para esquivar el límite de intentos.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${PROXY_CONFIABLE:172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    # Un fallo pasajero del proveedor de correo no debe marcar la aplicación como caída (el HEALTHCHECK la reiniciaría).
+    mail:
+      enabled: false
+  info:
+    # /actuator/info sin variables de entorno, sistema ni datos de la máquina.
+    env:
+      enabled: false
+    java:
+      enabled: false
+    os:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+nutrisaas:
+  auth:
+    cookie-segura: true
+  cors:
+    origenes: ${CORS_ORIGINS:}
+  jwt:
+    secreto: ${JWT_SECRET:}
+  correo:
+    remitente: ${MAIL_REMITENTE:}
+  suscripcion:
+    url-web: ${WEB_URL:}
+  produccion:
+    db-url: ${DB_URL:}
+    db-user: ${DB_USER:}
+    db-password: ${DB_PASSWORD:}
+    jwt-secret: ${JWT_SECRET:}
+    cors-origenes: ${CORS_ORIGINS:}
+    smtp-host: ${SMTP_HOST:}
+    smtp-user: ${SMTP_USER:}
+    smtp-password: ${SMTP_PASSWORD:}
+    mail-remitente: ${MAIL_REMITENTE:}
+    web-url: ${WEB_URL:}
