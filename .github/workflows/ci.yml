@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [develop, main]
+    tags: ['v*']
 
 jobs:
   verify:
@@ -56,6 +57,7 @@ jobs:
           images: ghcr.io/carlosdiazzz/nutrisaas-backend
           tags: |
             type=ref,event=branch
+            type=ref,event=tag
             type=sha
       - uses: docker/build-push-action@v6
         with:
