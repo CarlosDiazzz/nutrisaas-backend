@@ -10,6 +10,7 @@ import mx.nutrisaas.usuario.repository.UsuarioRepository;
 import mx.nutrisaas.usuario.service.UsuarioService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -37,6 +38,12 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional(readOnly = true)
     public Optional<Usuario> buscarPorEmail(String email) {
         return repositorio.findByEmail(normalizar(email));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Usuario> buscarPorEmailParaActualizar(String email) {
+        return repositorio.findByEmailParaActualizar(normalizar(email));
     }
 
     @Override

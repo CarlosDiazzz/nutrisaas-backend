@@ -5,6 +5,13 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+    hikari:
+      # La bitácora corre en otra transacción (REQUIRES_NEW) mientras la principal sigue abierta: una petición puede
+      # necesitar DOS conexiones. Con las 10 por defecto bastaban 10 inicios de sesión simultáneos para agotar el pool
+      # (HU-31, prueba de carga). PostgreSQL admite 100 conexiones por defecto.
+      maximum-pool-size: ${DB_POOL_MAXIMO:30}
+      # Si aun así se agota, falla pronto en vez de dejar al cliente 30 s esperando.
+      connection-timeout: 10000
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}

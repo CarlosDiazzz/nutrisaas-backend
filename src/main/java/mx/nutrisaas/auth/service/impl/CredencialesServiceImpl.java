@@ -43,7 +43,7 @@ public class CredencialesServiceImpl implements CredencialesService {
     @Transactional
     public Resultado verificar(String email, String contrasena, Predicate<Usuario> aplicable) {
         Instant ahora = reloj.instant();
-        Usuario usuario = usuarios.buscarPorEmail(email).orElse(null);
+        Usuario usuario = usuarios.buscarPorEmailParaActualizar(email).orElse(null);
         if (usuario == null) {
             codificador.matches(contrasena, hashFicticio);
             return new Resultado(null, false);
