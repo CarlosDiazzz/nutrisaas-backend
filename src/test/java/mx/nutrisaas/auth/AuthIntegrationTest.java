@@ -13,12 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.time.Duration;
 import java.util.Map;
 import mx.nutrisaas.support.ClienteApi;
 import mx.nutrisaas.support.ClienteApi.Sesion;
 import mx.nutrisaas.support.PruebaDeIntegracion;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,12 +34,15 @@ class AuthIntegrationTest {
     private final MockMvc mockMvc;
     private final JdbcTemplate jdbc;
     private final ClienteApi api;
+    private final long diasDeRenovacion;
 
     @Autowired
-    AuthIntegrationTest(MockMvc mockMvc, ObjectMapper json, JdbcTemplate jdbc) {
+    AuthIntegrationTest(
+            MockMvc mockMvc, ObjectMapper json, JdbcTemplate jdbc, @Value("${nutrisaas.auth.renovacion-dias}") long diasDeRenovacion) {
         this.mockMvc = mockMvc;
         this.jdbc = jdbc;
         this.api = new ClienteApi(mockMvc, json);
+        this.diasDeRenovacion = diasDeRenovacion;
     }
 
     @Test
@@ -80,7 +85,7 @@ class AuthIntegrationTest {
 
         String cookie = resultado.getResponse().getHeader("Set-Cookie");
 
-        assertThat(cookie).startsWith("refresh_token=").contains("HttpOnly", "SameSite=Strict", "Path=/api/auth", "Max-Age=604800");
+        assertThat(cookie).startsWith("refresh_token=").contains("HttpOnly", "SameSite=Strict", "Path=/api/auth", "Max-Age=" + Duration.ofDays(diasDeRenovacion).toSeconds());
     }
 
     @Test
