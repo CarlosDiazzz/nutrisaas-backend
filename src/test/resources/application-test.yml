@@ -15,6 +15,10 @@ nutrisaas:
     secreto: secreto-de-prueba-no-usar-fuera-de-tests
   auth:
     cookie-segura: false
+    # Las pruebas fijan el reloj en noviembre de 2026, pero created_at usa la hora REAL de la base: con la vigencia de 7
+    # días la restricción expira_en > created_at falla en cuanto pasa esa semana (pasó el 15/11/2026). Una vigencia
+    # larga la hace independiente de la fecha en que se corran.
+    renovacion-dias: 3650
   progreso-semanal:
     # Las pruebas llaman al servicio directamente; el temporizador no debe correr solo.
     activado: false
